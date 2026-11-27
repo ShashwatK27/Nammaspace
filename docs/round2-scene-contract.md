@@ -49,10 +49,21 @@ scenes/<id>/
 
 ## 4. Metric scale (how we get real metres)
 At capture we place / measure **one known reference distance** (e.g. a 1.000 m tape, a
-printed A-series marker, or a measured door width). After COLMAP:
-`metricScale = known_metres / measured_distance_in_model`, applied to all point/camera
-coordinates before export. **Record the reference and the resulting scale in `scene.json`
-and the capture log** so it is auditable (R2 wants claims backed by evidence).
+printed A-series marker, a measured door width, or the real distance between two camera
+positions). After COLMAP, compute the factor
+`s = known_metres / measured_distance_in_model` and **multiply every splat, point and
+camera coordinate by `s` at export** (the Team Lord does this, once). The bundle that ships
+is therefore **already in metres**.
+
+**Who applies the scale — unambiguous rule (so the four workstreams stay consistent):**
+- The Team Lord bakes `s` into the exported coordinates **one time, at export**.
+- **No downstream consumer ever multiplies by `metricScale`** — not the viewer (confirmed: it
+  reads `transform`/`bounds`/`spawn`/`player` verbatim and never scales), not the nav grid,
+  not the object pipeline. Everyone reads **metres** directly.
+- The stored `metricScale` field is a **flag, kept at `1.0`**, meaning "these coords are
+  already metres." It is the number a consumer *would* multiply by, and it is `1.0` precisely
+  so nobody double-scales. The raw factor `s` that was baked in is recorded in the **capture
+  log** (not re-applied) for auditability (R2 wants claims backed by evidence).
 
 ## 5. `cameras.json` — poses + preprocessing (critical for projecting masks to 3D)
 ```jsonc
