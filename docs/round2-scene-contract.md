@@ -24,16 +24,23 @@ scenes/<id>/
 └── frames/<frameId>.jpg  # the registered frames (source for masks/objects)
 ```
 
-## 3. `scene.json` (v2 — extends the Round 1 schema)
+## 3. `scene.json` (v3 — adds explicit calibration status to v2)
 ```jsonc
 {
   "id": "apartment",
-  "schema": "nammaspace/scene@2",
+  "schema": "nammaspace/scene@3",
   "coordinateSystem": "y-up-right-handed",
-  "units": "m",
-  "metricScale": 1.0,              // already applied to splat+poses; 1.0 = coords are metres
+  "units": "m",                    // "m" ONLY when calibrated; "arbitrary" while uncalibrated
+  "metricScale": 1.0,              // 1.0 = coords are already metres; null while uncalibrated
+  "calibration": {                 // AUTHORITATIVE flag — gate nav/objects on this, not metricScale
+    "status": "calibrated",        // "uncalibrated" | "calibrated"
+    "method": "camera-baseline",   // how scale was measured (or null)
+    "scaleFactorApplied": 0.1976,  // the raw factor baked into coords at export (audit only; null if uncalibrated)
+    "reference": { "frames": ["f00020","f00180"], "knownMetres": 4.0, "modelDistance": 20.24 },
+    "date": "2026-11-28"
+  },
   "transform": { "quaternion": [x,y,z,w] },   // display up-axis correction
-  "bounds": { "min": [x,y,z], "max": [x,y,z] },// metres
+  "bounds": { "min": [x,y,z], "max": [x,y,z] },// metres (when calibrated)
   "spawn":  { "position": [x,y,z], "yaw": 0.0 },
   "player": { "eyeHeight": 1.6, "radius": 0.25, "walkSpeed": 1.4 }, // metres / m·s⁻¹
   "assets": {
@@ -46,6 +53,9 @@ scenes/<id>/
   }
 }
 ```
+**Calibration gate:** consumers key off `calibration.status`, **never** off `metricScale`
+(a placeholder `1.0` and a calibrated `1.0` are indistinguishable). While `uncalibrated`,
+`units` is `"arbitrary"` and `metricScale` is `null` so any naive scaling fails loudly.
 
 ## 4. Metric scale (how we get real metres)
 At capture we place / measure **one known reference distance** (e.g. a 1.000 m tape, a
