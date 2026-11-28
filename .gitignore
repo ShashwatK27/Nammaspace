@@ -38,3 +38,13 @@ target/
 
 # Web-ready compressed splats ARE tracked (small, deploy artifacts); raw .ply/.splat stay ignored
 !viewer/public/scenes/**/*.ksplat
+
+# Navigation development outputs and local updater backups
+**/dist/
+navigation/generated/
+viewer/tools/generated/
+viewer/public/scenes/workflow-demo/
+viewer/*-backups/
+integration-backups/
+viewer/add-*.mjs
+viewer/clean-code-names.mjs

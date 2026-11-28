@@ -1,0 +1,23 @@
+{
+  "objects": [
+    {
+      "id": "test-desk",
+      "name": "Test Desk",
+      "category": "Synthetic test objects",
+      "position": [
+        6.5,
+        0.6,
+        4
+      ],
+      "dimensions": {
+        "w": 1,
+        "h": 1.2,
+        "d": 1
+      },
+      "meta": {
+        "source": "Synthetic fixture; not a room2 detection"
+      },
+      "color": "#E8A830"
+    }
+  ]
+}

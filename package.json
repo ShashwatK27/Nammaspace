@@ -1,0 +1,15 @@
+{
+  "name": "nammaspace-navigation",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Navigation core with explicit scene units and a bridge to the viewer contract; real-room integration pending",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test navigation/tests/navigation.test.mjs navigation/tests/bridge.test.mjs",
+    "demo": "node navigation/tools/run-demo.mjs",
+    "demo:bridge": "node navigation/tools/run-bridge-demo.mjs"
+  }
+}

@@ -1,0 +1,113 @@
+/** Floor-level direction chevrons and a blue destination circle, in scene-root coordinates. */
+import * as THREE from 'three';
+import { isValidWaypoints } from './navigationAdapter.js';
+
+const BLUE=0x2485ff;
+const ICE_BLUE=0xc9e8ff;
+const UP=new THREE.Vector3(0,1,0);
+const positive=(value,fallback)=>Number.isFinite(value)&&value>0 ? value : fallback;
+
+function chevronGeometry() {
+  // Intrinsic forward is +Z; the notched rear makes the direction clear from eye level.
+  const shape=new THREE.Shape();
+  shape.moveTo(-.5,-.5);shape.lineTo(0,.5);shape.lineTo(.5,-.5);shape.lineTo(0,-.03);shape.closePath();
+  const geometry=new THREE.ShapeGeometry(shape);
+  geometry.rotateX(Math.PI/2);
+  return geometry;
+}
+
+export class RouteRenderer {
+  constructor(sceneRoot,camera,{heightOffset=.03,arrowSpacing=.70,arrowLength=.44,arrowWidth=.36,destinationRadius=.55,maxArrows=2048}={}) {
+    this.sceneRoot=sceneRoot;this.camera=camera;
+    this.heightOffset=Number.isFinite(heightOffset)?heightOffset:.03;
+    this.arrowSpacing=positive(arrowSpacing,.70);
+    this.arrowLength=positive(arrowLength,.44);
+    this.arrowWidth=positive(arrowWidth,.36);
+    this.destinationRadius=positive(destinationRadius,.55);
+    this.maxArrows=Number.isSafeInteger(maxArrows)&&maxArrows>0 ? Math.min(maxArrows,4096) : 2048;
+    this.group=new THREE.Group();this.group.name='route-visualization';sceneRoot.add(this.group);
+    this._activeRoute=null;this._disposables=[];this._clock=new THREE.Clock();
+    this._destRing=null;this._destRingMat=null;this._destFill=null;this._destFillMat=null;
+  }
+
+  renderRoute(route) {
+    this.clearRoute();
+    if(!route||!isValidWaypoints(route.waypoints)) {
+      console.warn('[RouteRenderer] Cannot render: invalid route waypoints',route);return false;
+    }
+    const segments=[];let totalLength=0;
+    for(let i=1;i<route.waypoints.length;i++) {
+      const from=route.waypoints[i-1],to=route.waypoints[i];
+      const dx=to[0]-from[0],dz=to[2]-from[2],length=Math.hypot(dx,dz);
+      if(!Number.isFinite(length)||!Number.isFinite(totalLength+length))return false;
+      if(length>1e-8){segments.push({from,to,dx,dz,length});totalLength+=length;}
+    }
+    // Increase spacing for unusually long paths rather than allocating unbounded meshes.
+    const spacing=Math.max(this.arrowSpacing,totalLength/this.maxArrows);
+    const placements=[];
+    for(let index=0;index<segments.length&&placements.length<this.maxArrows;index++) {
+      const segment=segments[index],isLast=index===segments.length-1;
+      // Reserve the destination ring; each arrow stays wholly on its own straight leg.
+      const usable=segment.length-(isLast ? this.destinationRadius+.04 : 0);
+      if(usable<=.08)continue;
+      const count=Math.min(this.maxArrows-placements.length,Math.max(1,Math.floor(usable/spacing)));
+      const step=usable/count,length=Math.min(this.arrowLength,step*.70),width=this.arrowWidth*Math.min(1,length/this.arrowLength);
+      if(length<.055)continue;
+      for(let i=0;i<count;i++) {
+        const t=(i+.5)*step/segment.length;
+        placements.push({x:segment.from[0]+segment.dx*t,y:segment.from[1]+(segment.to[1]-segment.from[1])*t+this.heightOffset,
+          z:segment.from[2]+segment.dz*t,yaw:Math.atan2(segment.dx,segment.dz),length,width});
+      }
+    }
+    this._activeRoute=route;this._clock.start();
+    if(placements.length) {
+      const geometry=chevronGeometry();
+      const blue=new THREE.MeshBasicMaterial({color:BLUE,side:THREE.DoubleSide,transparent:true,opacity:.98,depthTest:true,depthWrite:false});
+      const light=new THREE.MeshBasicMaterial({color:ICE_BLUE,side:THREE.DoubleSide,transparent:true,opacity:.95,depthTest:true,depthWrite:false});
+      const arrows=new THREE.InstancedMesh(geometry,blue,placements.length);
+      const insets=new THREE.InstancedMesh(geometry,light,placements.length);
+      arrows.name='route-ground-arrows';insets.name='route-arrow-insets';arrows.renderOrder=10;insets.renderOrder=11;
+      const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),rotation=new THREE.Quaternion(),scale=new THREE.Vector3();
+      placements.forEach((arrow,index)=>{
+        position.set(arrow.x,arrow.y,arrow.z);rotation.setFromAxisAngle(UP,arrow.yaw);scale.set(arrow.width,1,arrow.length);
+        matrix.compose(position,rotation,scale);arrows.setMatrixAt(index,matrix);
+        position.y+=.003;scale.set(arrow.width*.60,1,arrow.length*.60);matrix.compose(position,rotation,scale);insets.setMatrixAt(index,matrix);
+      });
+      arrows.instanceMatrix.needsUpdate=true;insets.instanceMatrix.needsUpdate=true;
+      arrows.computeBoundingSphere();insets.computeBoundingSphere();
+      this.group.add(arrows,insets);
+      this._disposables.push(arrows,insets,geometry,blue,light);
+    }
+
+    const end=route.waypoints.at(-1),radius=this.destinationRadius;
+    const ringGeo=new THREE.RingGeometry(radius*.81,radius,64);ringGeo.rotateX(-Math.PI/2);
+    this._destRingMat=new THREE.MeshBasicMaterial({color:BLUE,side:THREE.DoubleSide,transparent:true,opacity:.95,depthTest:true,depthWrite:false});
+    this._destRing=new THREE.Mesh(ringGeo,this._destRingMat);this._destRing.name='route-dest-ring';this._destRing.renderOrder=12;
+    this._destRing.position.set(end[0],end[1]+this.heightOffset,end[2]);
+    const fillGeo=new THREE.CircleGeometry(radius*.78,64);fillGeo.rotateX(-Math.PI/2);
+    this._destFillMat=new THREE.MeshBasicMaterial({color:BLUE,side:THREE.DoubleSide,transparent:true,opacity:.18,depthTest:true,depthWrite:false});
+    this._destFill=new THREE.Mesh(fillGeo,this._destFillMat);this._destFill.name='route-dest-disc';this._destFill.renderOrder=11;
+    this._destFill.position.copy(this._destRing.position);
+    this.group.add(this._destFill,this._destRing);
+    this._disposables.push(ringGeo,this._destRingMat,fillGeo,this._destFillMat);
+    return true;
+  }
+
+  clearRoute() {
+    this._activeRoute=null;this._destRing=null;this._destRingMat=null;this._destFill=null;this._destFillMat=null;
+    for(const resource of this._disposables){try{resource.dispose?.();}catch{}}
+    this._disposables=[];this.group.clear();
+  }
+
+  update() {
+    if(!this._activeRoute||!this._destRing||!this.group.visible)return;
+    const wave=Math.sin(this._clock.getElapsedTime()*3),pulse=1+wave*.06;
+    // The marker stays horizontal. It never turns to face the camera.
+    this._destRing.scale.set(pulse,1,pulse);
+    this._destRingMat.opacity=.84+wave*.12;
+    this._destFillMat.opacity=.16+wave*.04;
+  }
+
+  getActiveRoute(){return this._activeRoute;}
+  dispose(){this.clearRoute();this.group.parent?.remove(this.group);}
+}
