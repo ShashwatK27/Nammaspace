@@ -1,0 +1,17 @@
+{
+  "nPredicted": 5,
+  "nGroundTruth": 5,
+  "correct": 5,
+  "labelErrors": 0,
+  "labelErrorDetails": [],
+  "missed": [],
+  "nMissed": 0,
+  "duplicates": {},
+  "nExtraDuplicates": 0,
+  "falsePositives": [],
+  "nFalsePositives": 0,
+  "correctionEffort": 0,
+  "correctionEffortPerObject": 0.0,
+  "recall": 1.0,
+  "precision": 1.0
+}

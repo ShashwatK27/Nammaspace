@@ -1,0 +1,65 @@
+{
+  "_doc": "Config for Vaidehi's object layer. Five tested categories; thresholds in metres. See objects/README.md and docs/round2-scene-contract.md §7.",
+  "categories": ["chair", "table", "door", "monitor", "plant"],
+  "aliases": {
+    "chair": ["seat", "office chair"],
+    "table": ["desk", "work table"],
+    "door": ["doorway", "entrance"],
+    "monitor": ["screen", "display"],
+    "plant": ["potted plant", "pot plant"]
+  },
+  "landmarks": {
+    "entrance": null
+  },
+  "landmarkLabels": {
+    "entrance": "door"
+  },
+  "detector": {
+    "backend": "auto",
+    "min_score": 0.3,
+    "min_area_px": 60,
+    "color_tol": 40,
+    "sam3": {
+      "checkpoint": "",
+      "model_type": "sam3_hiera_l",
+      "device": "cuda",
+      "prompts": {
+        "chair": "a chair",
+        "table": "a table or desk",
+        "door": "a door or doorway",
+        "monitor": "a computer monitor or screen",
+        "plant": "a potted plant"
+      }
+    }
+  },
+  "projection": {
+    "max_points_per_mask": 2000,
+    "min_points": 10,
+    "depth_min_m": 0.2,
+    "depth_max_m": 12.0,
+    "edge_grad_drop_mm": 150,
+    "erode_mask_px": 2,
+    "outlier_std": 2.5
+  },
+  "merge": {
+    "iou3d_threshold": 0.15,
+    "centroid_merge_m": 0.6,
+    "min_observations": 1,
+    "obs_saturation": 4
+  },
+  "relations": {
+    "near_threshold_m": 1.5
+  },
+  "navigation": {
+    "_doc": "Object-layer hints for Amartya's navmap (pipeline/nav_hints.py). Hints only; navigation owns the grid + playerRadius inflation. Never re-scales.",
+    "obstacleLabels": ["chair", "table", "monitor", "plant"],
+    "doorwayLabels": ["door"],
+    "groundedClearanceM": 0.2,
+    "minConfidence": 0.3,
+    "playerRadius": 0.25
+  },
+  "objects": {
+    "stable_match_m": 0.8,
+    "approach_dist_m": 0.8
+  }
+}

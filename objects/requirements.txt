@@ -1,0 +1,15 @@
+# NammaSpace object layer — Python deps.
+#
+# The geometry / projection / merge / relations / retrieval / objects.json glue
+# needs only numpy + Pillow, which is all the synthetic demo and every --selftest
+# require (no model weights, no capture).
+numpy>=1.24
+Pillow>=9.0
+
+# --- Real detector (optional) --------------------------------------------- #
+# SAM 3 + torch are needed ONLY to run Sam3Detector on real frames. They are
+# imported lazily, so the layer imports and self-tests without them.
+#   torch (+CUDA build for GPU)
+#   the SAM 3 package providing a build_sam3 / predict_concept entry point
+# Install per the model's own instructions, then set detector.sam3.checkpoint in
+# config/objects.config.json.

@@ -1,0 +1,126 @@
+{
+  "schema": "nammaspace/nav-hints@1",
+  "coordinateSystem": "y-up-right-handed",
+  "units": "m",
+  "note": "Hints only; navigation owns the grid, playerRadius inflation, and unknown-space-blocked. Coordinates are already metric; not re-scaled.",
+  "playerRadius": 0.25,
+  "floor": {
+    "y": -0.0033,
+    "estimatedFrom": "object-bases",
+    "nSamples": 5,
+    "spread": 0.0003,
+    "confidence": 0.999
+  },
+  "obstacles": [
+    {
+      "id": "obj_001",
+      "label": "monitor",
+      "footprint": {
+        "min": [
+          2.2101,
+          1.8954
+        ],
+        "max": [
+          2.7892,
+          2.0024
+        ]
+      },
+      "heightRange": [
+        0.8626,
+        1.2357
+      ],
+      "grounded": false,
+      "confidence": 0.773
+    },
+    {
+      "id": "obj_002",
+      "label": "plant",
+      "footprint": {
+        "min": [
+          -1.5683,
+          0.7923
+        ],
+        "max": [
+          -1.2929,
+          1.1952
+        ]
+      },
+      "heightRange": [
+        0.0071,
+        1.1234
+      ],
+      "grounded": true,
+      "confidence": 0.7269
+    },
+    {
+      "id": "obj_003",
+      "label": "chair",
+      "footprint": {
+        "min": [
+          0.8953,
+          0.198
+        ],
+        "max": [
+          1.5049,
+          0.734
+        ]
+      },
+      "heightRange": [
+        -0.003,
+        1.006
+      ],
+      "grounded": true,
+      "confidence": 0.6965
+    },
+    {
+      "id": "obj_004",
+      "label": "table",
+      "footprint": {
+        "min": [
+          1.7949,
+          1.047
+        ],
+        "max": [
+          3.204,
+          1.9116
+        ]
+      },
+      "heightRange": [
+        0.0042,
+        0.8077
+      ],
+      "grounded": true,
+      "confidence": 0.6417
+    }
+  ],
+  "doorways": [
+    {
+      "id": "obj_005",
+      "label": "door",
+      "span": {
+        "min": [
+          -0.4484,
+          -0.277
+        ],
+        "max": [
+          0.4505,
+          -0.1435
+        ]
+      },
+      "center": [
+        0.0069,
+        -0.2151
+      ],
+      "width": 0.8989,
+      "openingAxis": "x",
+      "passable": true,
+      "approachPoints": [
+        [
+          0.3631,
+          -1.0565
+        ]
+      ],
+      "confidence": 0.6265
+    }
+  ]
+}
