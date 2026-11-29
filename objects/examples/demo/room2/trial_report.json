@@ -1,0 +1,25 @@
+{
+  "nPredicted": 8,
+  "nGroundTruth": 7,
+  "correct": 5,
+  "labelErrors": 0,
+  "labelErrorDetails": [],
+  "missed": [
+    "plant",
+    "chair"
+  ],
+  "nMissed": 2,
+  "duplicates": {
+    "door": 1
+  },
+  "nExtraDuplicates": 1,
+  "falsePositives": [
+    "obj_003",
+    "obj_005"
+  ],
+  "nFalsePositives": 2,
+  "correctionEffort": 5,
+  "correctionEffortPerObject": 0.714,
+  "recall": 0.714,
+  "precision": 0.625
+}

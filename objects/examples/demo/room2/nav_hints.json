@@ -1,0 +1,210 @@
+{
+  "schema": "nammaspace/nav-hints@1",
+  "coordinateSystem": "y-up-right-handed",
+  "units": "m",
+  "note": "Hints only; navigation owns the grid, playerRadius inflation, and unknown-space-blocked. Coordinates are already metric; not re-scaled.",
+  "playerRadius": 0.25,
+  "floor": {
+    "y": 0.0065,
+    "estimatedFrom": "object-bases",
+    "nSamples": 8,
+    "spread": 0.0294,
+    "confidence": 0.902
+  },
+  "obstacles": [
+    {
+      "id": "obj_001",
+      "label": "monitor",
+      "footprint": {
+        "min": [
+          2.2138,
+          1.8703
+        ],
+        "max": [
+          2.7822,
+          2.0165
+        ]
+      },
+      "heightRange": [
+        0.862,
+        1.2396
+      ],
+      "grounded": false,
+      "confidence": 0.7805
+    },
+    {
+      "id": "obj_002",
+      "label": "chair",
+      "footprint": {
+        "min": [
+          0.9004,
+          0.1935
+        ],
+        "max": [
+          1.9993,
+          0.8008
+        ]
+      },
+      "heightRange": [
+        -0.0046,
+        1.0082
+      ],
+      "grounded": true,
+      "confidence": 0.7601
+    },
+    {
+      "id": "obj_004",
+      "label": "table",
+      "footprint": {
+        "min": [
+          1.7941,
+          1.0416
+        ],
+        "max": [
+          3.2085,
+          1.9164
+        ]
+      },
+      "heightRange": [
+        0.0175,
+        0.8089
+      ],
+      "grounded": true,
+      "confidence": 0.6387
+    },
+    {
+      "id": "obj_006",
+      "label": "plant",
+      "footprint": {
+        "min": [
+          3.3777,
+          -0.0118
+        ],
+        "max": [
+          3.641,
+          0.3921
+        ]
+      },
+      "heightRange": [
+        0.0629,
+        1.1425
+      ],
+      "grounded": true,
+      "confidence": 0.5506
+    }
+  ],
+  "doorways": [
+    {
+      "id": "obj_003",
+      "label": "door",
+      "span": {
+        "min": [
+          -0.4357,
+          -0.2838
+        ],
+        "max": [
+          0.4486,
+          -0.1412
+        ]
+      },
+      "center": [
+        0.05,
+        -0.2142
+      ],
+      "width": 0.8843,
+      "openingAxis": "x",
+      "passable": true,
+      "approachPoints": [
+        [
+          0.3957,
+          -1.0487
+        ]
+      ],
+      "confidence": 0.6585
+    },
+    {
+      "id": "obj_005",
+      "label": "door",
+      "span": {
+        "min": [
+          -0.4501,
+          -0.2825
+        ],
+        "max": [
+          0.4419,
+          -0.1392
+        ]
+      },
+      "center": [
+        0.0053,
+        -0.217
+      ],
+      "width": 0.892,
+      "openingAxis": "x",
+      "passable": true,
+      "approachPoints": [
+        [
+          0.3686,
+          -1.0535
+        ]
+      ],
+      "confidence": 0.5978
+    },
+    {
+      "id": "obj_007",
+      "label": "door",
+      "span": {
+        "min": [
+          -0.4763,
+          -0.284
+        ],
+        "max": [
+          -0.1542,
+          -0.1749
+        ]
+      },
+      "center": [
+        -0.3626,
+        -0.2581
+      ],
+      "width": 0.3221,
+      "openingAxis": "x",
+      "passable": false,
+      "approachPoints": [
+        [
+          0.5395,
+          -0.5204
+        ]
+      ],
+      "confidence": 0.3597
+    },
+    {
+      "id": "obj_008",
+      "label": "door",
+      "span": {
+        "min": [
+          0.4134,
+          -0.2582
+        ],
+        "max": [
+          0.4833,
+          -0.1408
+        ]
+      },
+      "center": [
+        0.4525,
+        -0.2108
+      ],
+      "width": 0.1174,
+      "openingAxis": "z",
+      "passable": false,
+      "approachPoints": [
+        [
+          1.2161,
+          -0.4893
+        ]
+      ],
+      "confidence": 0.3587
+    }
+  ]
+}
