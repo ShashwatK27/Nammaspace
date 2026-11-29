@@ -1,0 +1,60 @@
+{
+  "id": "multiroom",
+  "name": "Multi-room Apartment",
+  "description": "3:30 multi-room smartphone walkthrough. COLMAP exhaustive matching joined the rooms into one connected model (346 frames / 194k points); trained with Brush (3DGS).",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary",
+  "generatedFrom": {
+    "images": 346,
+    "points": 194082,
+    "upEstimation": "auto"
+  },
+  "transform": {
+    "quaternion": [
+      0.932752,
+      0.0,
+      0.353876,
+      0.06889
+    ]
+  },
+  "bounds": {
+    "min": [
+      -3.5963,
+      -6.2915,
+      -7.7745
+    ],
+    "max": [
+      7.4042,
+      3.231,
+      4.6558
+    ]
+  },
+  "spawn": {
+    "position": [
+      0.6569,
+      0.1806,
+      0.2061
+    ],
+    "yaw": -0.61498
+  },
+  "player": {
+    "eyeHeight": 0.1806,
+    "walkSpeed": 2.392,
+    "sprintMultiplier": 2.2,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat"
+  },
+  "schema": "nammaspace/scene@3",
+  "metricScale": null,
+  "calibration": {
+    "status": "uncalibrated",
+    "note": "Arbitrary COLMAP units, not metres. Free-roam only; on-scene navigation stays gated until a measured metric scale is supplied. Splat is from an interrupted Brush run (reaped under memory pressure before the settling phase), so expect haze/floaters vs a fully-settled train.",
+    "method": null,
+    "scaleFactorApplied": null,
+    "reference": null,
+    "date": null
+  }
+}
