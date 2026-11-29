@@ -1,0 +1,44 @@
+{
+  "id": "navigation-test-room",
+  "name": "SYNTHETIC Navigation Test (scene units)",
+  "syntheticNavigationFixture": true,
+  "coordinateSystem": "y-up",
+  "units": "scene-units",
+  "bounds": {
+    "min": [
+      0,
+      0,
+      0
+    ],
+    "max": [
+      8,
+      2.4,
+      5
+    ]
+  },
+  "spawn": {
+    "position": [
+      1.125,
+      1.6,
+      3.125
+    ],
+    "yaw": -1.57079632679
+  },
+  "player": {
+    "eyeHeight": 1.6,
+    "heightAboveFloor": 1.6,
+    "walkSpeed": 1.5,
+    "sprintMultiplier": 2,
+    "flyVertical": false
+  },
+  "navigation": {
+    "maxApproachDistance": 1,
+    "objectBoundsConvention": "center-dimensions"
+  },
+  "assets": {
+    "mesh": null,
+    "splat": null,
+    "objects": "objects.json",
+    "navmap": "navmap.json"
+  }
+}

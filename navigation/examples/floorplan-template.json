@@ -1,0 +1,19 @@
+{
+  "sceneId": "room2",
+  "synthetic": false,
+  "units": "m",
+  "coordinateSpace": "viewer-world",
+  "origin": null,
+  "rotation": null,
+  "cellSize": null,
+  "floorY": null,
+  "yRange": null,
+  "playerRadius": 0.25,
+  "verification": {
+    "approved": false,
+    "reviewer": "",
+    "alignmentReference": "",
+    "notes": "Fill measured metadata and resize rows to the actual floor. All cells start unknown. This template intentionally fails validation."
+  },
+  "rows": ["?????", "?????", "?????", "?????", "?????"]
+}

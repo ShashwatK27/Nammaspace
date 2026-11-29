@@ -48,5 +48,17 @@ docs/*.pdf
 docs/technical-abstract.md
 docs/round1-findings.md
 viewer/shot*.mjs
+viewer/_shot*.mjs
+viewer/_sweep*.mjs
 reconstruction/config/pipeline_lr.json
 reconstruction/config/pipeline_full.json
+
+# Navigation development outputs and local updater backups
+**/dist/
+navigation/generated/
+viewer/tools/generated/
+viewer/public/scenes/workflow-demo/
+viewer/*-backups/
+integration-backups/
+viewer/add-*.mjs
+viewer/clean-code-names.mjs

@@ -120,3 +120,38 @@ Built on open-source tools, used under their respective licenses:
 - [Three.js](https://threejs.org/) ·
   [@mkkellogg/gaussian-splats-3d](https://github.com/mkkellogg/GaussianSplats3D) ·
   [Vite](https://vitejs.dev/) · [ffmpeg](https://ffmpeg.org/)
+
+## Integrated navigation viewer
+
+The active application is the top-level `viewer/`, which is also the Vercel build
+target. `frontend_foundation_object_interaction/viewer/` retains the earlier
+frontend source for reference. Make new application changes in `viewer/`.
+
+With Node.js 20 or newer:
+
+```bash
+cd viewer
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+The default scene is an explicitly synthetic navigation test. Select
+Objects > Test Desk > Navigate, then click the scene to enter Walk. Escape
+releases the cursor. Navigation displays floor arrows and a destination ring,
+clears the route on arrival, and shows a Destination reached message. The
+minimap displays the player direction and route.
+
+Real scenes remain Explore-only until their calibration, scene version, floor
+map, obstacle evidence and player clearance have been supplied and reviewed.
+Coordinates must already be exported in metres; the viewer never reapplies
+`metricScale`. Draft map annotations alone do not enable navigation.
+
+See [the scene workflow](viewer/SCENE-WORKFLOW.md) for import, object conversion,
+review and validation commands. These tools do not establish that a new video
+will reconstruct accurately or automatically produce a reviewed navigation map.
+A real-video end-to-end trial remains pending.
+
+Additional navigation engine and bridge checks can be run from the repository
+root with `npm test`.
