@@ -1,0 +1,9 @@
+# Regenerable demo binaries (recreate with `bash run_demo.sh`).
+# The lightweight reference outputs (objects.json, trial_report.*, scene.json,
+# cameras.json, objects_gt.json) are kept so the example doc resolves.
+examples/demo/*/frames/
+examples/demo/*/depth/
+examples/demo/*/masks/
+examples/demo/*/nav_hints_topdown.png
+__pycache__/
+*.pyc

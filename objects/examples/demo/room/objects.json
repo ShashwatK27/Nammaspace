@@ -1,0 +1,258 @@
+{
+  "objects": [
+    {
+      "id": "obj_001",
+      "label": "monitor",
+      "aliases": [
+        "display",
+        "screen"
+      ],
+      "confidence": 0.773,
+      "aabb": {
+        "min": [
+          2.2101,
+          0.8626,
+          1.8954
+        ],
+        "max": [
+          2.7892,
+          1.2357,
+          2.0024
+        ]
+      },
+      "marker": [
+        2.4921,
+        1.0475,
+        1.9188
+      ],
+      "approachPoint": [
+        2.3222,
+        0.0,
+        1.0281
+      ],
+      "sourceFrames": [
+        "f00002",
+        "f00003",
+        "f00004",
+        "f00005",
+        "f00006",
+        "f00007",
+        "f00008",
+        "f00009",
+        "f00010",
+        "f00011"
+      ],
+      "relations": [
+        "near:obj_004"
+      ],
+      "_meta": {
+        "nObservations": 10,
+        "meanScore": 0.773
+      }
+    },
+    {
+      "id": "obj_002",
+      "label": "plant",
+      "aliases": [
+        "pot plant",
+        "potted plant"
+      ],
+      "confidence": 0.7269,
+      "aabb": {
+        "min": [
+          -1.5683,
+          0.0071,
+          0.7923
+        ],
+        "max": [
+          -1.2929,
+          1.1234,
+          1.1952
+        ]
+      },
+      "marker": [
+        -1.3619,
+        0.5341,
+        0.928
+      ],
+      "approachPoint": [
+        -0.7247,
+        0.0,
+        0.4123
+      ],
+      "sourceFrames": [
+        "f00006",
+        "f00007",
+        "f00010",
+        "f00011"
+      ],
+      "relations": [],
+      "_meta": {
+        "nObservations": 4,
+        "meanScore": 0.7269
+      }
+    },
+    {
+      "id": "obj_003",
+      "label": "chair",
+      "aliases": [
+        "office chair",
+        "seat"
+      ],
+      "confidence": 0.6965,
+      "aabb": {
+        "min": [
+          0.8953,
+          -0.003,
+          0.198
+        ],
+        "max": [
+          1.5049,
+          1.006,
+          0.734
+        ]
+      },
+      "marker": [
+        1.2145,
+        0.5365,
+        0.4185
+      ],
+      "approachPoint": [
+        1.2437,
+        0.0,
+        -0.6406
+      ],
+      "sourceFrames": [
+        "f00001",
+        "f00002",
+        "f00003",
+        "f00004",
+        "f00005",
+        "f00006",
+        "f00007",
+        "f00008",
+        "f00009",
+        "f00010",
+        "f00011"
+      ],
+      "relations": [
+        "near:entrance",
+        "near:obj_005"
+      ],
+      "_meta": {
+        "nObservations": 11,
+        "meanScore": 0.6965
+      }
+    },
+    {
+      "id": "obj_004",
+      "label": "table",
+      "aliases": [
+        "desk",
+        "work table"
+      ],
+      "confidence": 0.6417,
+      "aabb": {
+        "min": [
+          1.7949,
+          0.0042,
+          1.047
+        ],
+        "max": [
+          3.204,
+          0.8077,
+          1.9116
+        ]
+      },
+      "marker": [
+        2.531,
+        0.612,
+        1.4044
+      ],
+      "approachPoint": [
+        2.0062,
+        0.0,
+        0.0451
+      ],
+      "sourceFrames": [
+        "f00000",
+        "f00001",
+        "f00002",
+        "f00003",
+        "f00004",
+        "f00005",
+        "f00006",
+        "f00007",
+        "f00008",
+        "f00009",
+        "f00010",
+        "f00011"
+      ],
+      "relations": [
+        "near:obj_001"
+      ],
+      "_meta": {
+        "nObservations": 12,
+        "meanScore": 0.6417
+      }
+    },
+    {
+      "id": "obj_005",
+      "label": "door",
+      "aliases": [
+        "doorway",
+        "entrance"
+      ],
+      "confidence": 0.6265,
+      "aabb": {
+        "min": [
+          -0.4484,
+          -0.0036,
+          -0.277
+        ],
+        "max": [
+          0.4505,
+          2.0,
+          -0.1435
+        ]
+      },
+      "marker": [
+        0.0069,
+        0.6575,
+        -0.2151
+      ],
+      "approachPoint": [
+        0.3631,
+        0.0,
+        -1.0565
+      ],
+      "sourceFrames": [
+        "f00000",
+        "f00001",
+        "f00002",
+        "f00003",
+        "f00004",
+        "f00005",
+        "f00006",
+        "f00007",
+        "f00008",
+        "f00009",
+        "f00010",
+        "f00011"
+      ],
+      "relations": [
+        "near:obj_003"
+      ],
+      "_meta": {
+        "nObservations": 12,
+        "meanScore": 0.6265
+      }
+    }
+  ],
+  "_meta": {
+    "scene": "room",
+    "detector": "fallback",
+    "frames": 12,
+    "nObjects": 5
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "room2",
+  "schema": "nammaspace/scene@2",
+  "coordinateSystem": "y-up-right-handed",
+  "units": "m",
+  "metricScale": 1.0,
+  "transform": {
+    "quaternion": [
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "bounds": {
+    "min": [
+      -2.7,
+      -1.0,
+      -1.275
+    ],
+    "max": [
+      4.8,
+      3.0,
+      3.0
+    ]
+  },
+  "spawn": {
+    "position": [
+      -2.2899730204354305,
+      0.0,
+      -1.6107618667367907
+    ],
+    "yaw": 0.0
+  },
+  "player": {
+    "eyeHeight": 1.6,
+    "radius": 0.25,
+    "walkSpeed": 1.4
+  },
+  "assets": {
+    "splat": null,
+    "cameras": "cameras.json",
+    "depthDir": "depth/",
+    "framesDir": "frames/",
+    "objects": "objects.json",
+    "navmap": "navmap.json"
+  },
+  "_synthetic": {
+    "variant": "room2",
+    "seed": 0,
+    "floorY": 0.0
+  }
+}
