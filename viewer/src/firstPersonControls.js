@@ -93,23 +93,46 @@ export class FirstPersonControls {
 
   /**
    * Turn elevation/fly on or off. Returns the resulting elevationMode.
-   * When grounding (on === false) on a collision-checked scene, the landing
-   * cell at eyeHeight must be clear; otherwise we stay airborne so the camera
-   * never drops inside a wall, and report {landed:false}.
+   * Turning OFF always grounds the player and re-enables collision — if the
+   * floor cell under the camera is blocked (you were hovering over furniture),
+   * we relocate to the nearest clear floor rather than refuse, so elevation can
+   * never get stuck on and silently disable wall collision.
    */
   setElevation(on) {
-    if (!on && this.elevationMode && this._collisionChecker?.canOccupy) {
-      const landing = this.camera.position.clone();
-      landing.y = this.eyeHeight;
-      if (!this._collisionChecker.canOccupy(landing)) {
-        this.onElevationChange?.(true, { landed: false });
-        return true; // still elevated — nowhere clear to land here
+    if (on === this.elevationMode) { this.onElevationChange?.(on, { relocated: false }); return on; }
+    if (!on) {
+      const safe = this._nearestGroundedPoint(this.camera.position);
+      const relocated = Math.hypot(safe.x - this.camera.position.x, safe.z - this.camera.position.z) > 1e-3;
+      this.camera.position.copy(safe);
+      this.elevationMode = false;
+      this._velocity.set(0, 0, 0);
+      this.onElevationChange?.(false, { relocated });
+      return false;
+    }
+    this.elevationMode = true;
+    this.onElevationChange?.(true, { relocated: false });
+    return true;
+  }
+
+  /**
+   * Nearest walkable point at eyeHeight to `from`. Returns `from` (dropped to
+   * eyeHeight) when already clear or when there is no collision checker; else
+   * spirals outward to the first clear cell; falls back to spawn (always clear).
+   */
+  _nearestGroundedPoint(from) {
+    const grounded = new THREE.Vector3(from.x, this.eyeHeight, from.z);
+    const checker = this._collisionChecker;
+    if (!checker?.canOccupy || checker.canOccupy(grounded)) return grounded;
+    const probe = new THREE.Vector3();
+    for (let r = 0.25; r <= 5; r += 0.25) {
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        probe.set(from.x + Math.cos(ang) * r, this.eyeHeight, from.z + Math.sin(ang) * r);
+        if (checker.canOccupy(probe)) return probe.clone();
       }
     }
-    this.elevationMode = on;
-    if (!on) this._velocity.y = 0;
-    this.onElevationChange?.(on, { landed: true });
-    return on;
+    const s = this.spawn.position;
+    return new THREE.Vector3(s[0], this.eyeHeight, s[2]);
   }
 
   _setKey(code, isDown, event) {
@@ -180,10 +203,13 @@ export class FirstPersonControls {
     const candidatePos = this.camera.position.clone().addScaledVector(this._velocity, dt);
 
     // Constraints: hold eye height when grounded; clamp inside padded bounds.
+    // While flying, eyeHeight is the FLOOR of the vertical range — you rise to
+    // clear obstacles, never sink below walk height — so pressing down bottoms
+    // out at the floor and (below) re-grounds.
     if (!canFly) {
       candidatePos.y = this.eyeHeight;
     } else {
-      candidatePos.y = THREE.MathUtils.clamp(candidatePos.y, this.min.y, this.max.y);
+      candidatePos.y = THREE.MathUtils.clamp(candidatePos.y, this.eyeHeight, this.max.y);
     }
     candidatePos.x = THREE.MathUtils.clamp(candidatePos.x, this.min.x, this.max.x);
     candidatePos.z = THREE.MathUtils.clamp(candidatePos.z, this.min.z, this.max.z);
@@ -200,6 +226,12 @@ export class FirstPersonControls {
       }
     } else {
       this.camera.position.copy(candidatePos);
+    }
+
+    // Auto-ground: descending back to floor height re-enables walking/collision,
+    // so you never need to remember to toggle Fly off to get collision back.
+    if (this.elevationMode && this.keys.down && this.camera.position.y <= this.eyeHeight + 1e-3) {
+      this.setElevation(false);
     }
   }
 

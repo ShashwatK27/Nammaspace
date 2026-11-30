@@ -249,8 +249,8 @@ async function init() {
   }
   controls.onElevationChange = (isOn, info = {}) => {
     emit(isOn ? 'elevation:on' : 'elevation:off');
-    if (info.landed === false) updateNavStatus('Elevation held — no clear floor to land on here', false);
-    else if (isOn) updateNavStatus('Elevation on · E/Space up · Q/Ctrl down · F to land', true);
+    if (isOn) updateNavStatus('Elevation on · E/Space up · Q/Ctrl down · F to land', true);
+    else if (info.relocated) updateNavStatus('Landed on nearest clear floor — walk collision on', true);
     else restoreGroundStatus();
   };
 
