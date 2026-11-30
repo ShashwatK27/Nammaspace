@@ -1,0 +1,21 @@
+{
+  "schema": "nammaspace/detections@1",
+  "sceneId": "room2",
+  "detector": "YOLOv8s (COCO), ultralytics 8.4",
+  "framesScanned": 176,
+  "confThreshold": 0.35,
+  "note": "Real 2D object detections aggregated across the capture frames. 'frames' = number of frames the class appears in; confidences are detector scores. Operator/reflection class 'person' excluded from the object catalogue.",
+  "inventory": [
+    { "label": "bottle",   "frames": 84, "framePct": 0.477, "detections": 204, "maxConf": 0.874, "meanConf": 0.552 },
+    { "label": "chair",    "frames": 81, "framePct": 0.460, "detections": 98,  "maxConf": 0.928, "meanConf": 0.617 },
+    { "label": "bed",      "frames": 64, "framePct": 0.364, "detections": 64,  "maxConf": 0.916, "meanConf": 0.707 },
+    { "label": "laptop",   "frames": 46, "framePct": 0.261, "detections": 46,  "maxConf": 0.935, "meanConf": 0.736 },
+    { "label": "cup",      "frames": 42, "framePct": 0.239, "detections": 55,  "maxConf": 0.886, "meanConf": 0.669 },
+    { "label": "suitcase", "frames": 31, "framePct": 0.176, "detections": 32,  "maxConf": 0.752, "meanConf": 0.512 },
+    { "label": "cell phone","frames": 10,"framePct": 0.057, "detections": 10,  "maxConf": 0.523, "meanConf": 0.442 },
+    { "label": "backpack", "frames": 8,  "framePct": 0.045, "detections": 8,   "maxConf": 0.654, "meanConf": 0.439 },
+    { "label": "umbrella", "frames": 7,  "framePct": 0.040, "detections": 7,   "maxConf": 0.704, "meanConf": 0.563 },
+    { "label": "book",     "frames": 4,  "framePct": 0.023, "detections": 4,   "maxConf": 0.479, "meanConf": 0.409 },
+    { "label": "tv",       "frames": 3,  "framePct": 0.017, "detections": 3,   "maxConf": 0.400, "meanConf": 0.378 }
+  ]
+}

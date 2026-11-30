@@ -29,6 +29,8 @@ import { createInspector } from './ui/inspector.js';
 import { createViewerControls, setMarkerAvailability, setMarkerVisibleState } from './ui/viewerControls.js';
 import { createLoadingIndicator, setLoadingText, setLoadingError, hideLoading } from './ui/overlay.js';
 import { createMinimap, toggleMinimap, updateMinimap } from './ui/minimap.js';
+import { createNavHud } from './ui/navHud.js';
+import { createLookAtHud } from './ui/lookAtHud.js';
 
 // Scene interaction
 import { ObjectMarkers } from './scene/objectMarkers.js';
@@ -45,7 +47,7 @@ import { getOriginalObject } from './data/annotationManager.js';
 // Data
 import { loadSceneObjects, allowsMockObjects, catalogueRevision } from './data/sceneObjects.js';
 import { loadAnnotations, getActiveObjects, getAllAnnotatedObjects } from './data/annotationManager.js';
-import { deselect } from './core/selectionManager.js';
+import { deselect, select } from './core/selectionManager.js';
 
 // CSS
 import './styles/main.css';
@@ -95,6 +97,10 @@ let cameraAnimator = null;
 let routeRenderer = null;
 let navigationConnection = null;
 let markersVisible = false;
+let navHud = null;
+let lookAtHud = null;
+let sceneRootRef = null;
+let sceneConfigRef = null;
 const clock = new THREE.Clock();
 
 // ---------------------------------------------------------------------------
@@ -116,6 +122,8 @@ async function init() {
 
   const { config, root, debug } = await loadScene(SCENE_URL);
   scene.add(root);
+  sceneRootRef = root;
+  sceneConfigRef = config;
 
   const sceneName = config.name ?? config.id ?? 'Scene';
   updateNavScene(sceneName);
@@ -125,6 +133,10 @@ async function init() {
   // First-person controls (PRESERVED)
   controls = new FirstPersonControls(camera, renderer.domElement, config);
   scene.add(controls.object);
+
+  // AR heads-up displays: turn-by-turn navigation + look-at object identity.
+  navHud = createNavHud();
+  lookAtHud = createLookAtHud();
 
   // Object markers share the visual scene root's local coordinates. All real
   // scenes require an explicitly configured assets.objects catalogue.
@@ -156,7 +168,7 @@ async function init() {
   });
   cameraAnimator.controlsRef.preservePosition = navigationConnection.ready;
   if (new URLSearchParams(location.search).has('debug')) {
-    window.__nammaDebug = { camera, root, controls, navigation: navigationConnection, routeRenderer, renderer };
+    window.__nammaDebug = { camera, root, controls, navigation: navigationConnection, routeRenderer, renderer, objectMarkers, navHud, lookAtHud };
   }
   updateNavStatus(navigationConnection.message, navigationConnection.ready);
   const notice = document.createElement('div');
@@ -236,6 +248,11 @@ async function init() {
     // Object-marker clicks consume their event before this listener runs.
     // Panel and toolbar clicks never target this scene canvas.
     if (event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    // While locked (walk mode) a click inspects whatever the crosshair is on.
+    if (document.pointerLockElement === renderer.domElement) {
+      const look = objectMarkers?.lastLookAt;
+      if (look?.object) { select(look.object); return; }
+    }
     requestWalk();
   });
 
@@ -348,6 +365,27 @@ function animate() {
 
   // Update 3D route animation
   if (routeRenderer) routeRenderer.update(dt);
+
+  // AR turn-by-turn HUD (whenever a route is active)
+  if (navHud && sceneRootRef) {
+    const route = getActiveRoute();
+    if (route) {
+      const dest = getActiveObjects().find((o) => o.id === route.destinationId);
+      navHud.update(camera, sceneRootRef, route, dest?.name);
+    } else {
+      navHud.hide();
+    }
+  }
+
+  // Look-at object identification (walk mode only)
+  if (lookAtHud && objectMarkers) {
+    if (isWalkMode()) {
+      lookAtHud.update(objectMarkers.objectAtScreenCenter(camera), sceneConfigRef?.units);
+    } else {
+      objectMarkers.lastLookAt = null;
+      lookAtHud.hide();
+    }
+  }
 
   // Update minimap
   updateMinimap();

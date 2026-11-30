@@ -36,6 +36,9 @@ venv/
 # Brush/burn autotune cache (written to cwd)
 target/
 
+# ML model weights (downloaded on demand, not committed)
+*.pt
+
 # Web-ready compressed splats ARE tracked (small, deploy artifacts); raw .ply/.splat stay ignored
 !viewer/public/scenes/**/*.ksplat
 reconstruction/assets/*.bin
@@ -51,6 +54,7 @@ viewer/shot*.mjs
 viewer/_shot*.mjs
 viewer/_sweep*.mjs
 viewer/_verify*.mjs
+viewer/_*.mjs
 viewer/_*.png
 viewer/_sweep/
 reconstruction/config/pipeline_lr.json

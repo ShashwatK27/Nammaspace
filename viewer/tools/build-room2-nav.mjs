@@ -29,6 +29,11 @@ const PLY = path.join(SCENE_DIR, 'splat/scene.ply');
 // 1. Load splat points, rotate into the displayed frame (quaternion order xyzw).
 // ---------------------------------------------------------------------------
 const existing = JSON.parse(readFileSync(path.join(SCENE_DIR, 'scene.json'), 'utf8'));
+// Canonical spawn from the original reconstruction — pinned here so repeated
+// builds (which overwrite scene.json) never let the spawn drift. y is replaced by
+// promoteDraft (eyeHeight); only x/z/yaw matter as inputs.
+const ORIGINAL_SPAWN = { position: [-1.0476, -1.2599999999999998, -0.4943], yaw: -1.16598 };
+existing.spawn = ORIGINAL_SPAWN;
 const Q = existing.transform.quaternion;          // [x,y,z,w]
 const q = { x: Q[0], y: Q[1], z: Q[2], w: Q[3] };
 function rot(x, y, z) {
@@ -65,15 +70,17 @@ for (let i = 0; i < M; i++) {
   cellY[row * W + col].push(PY[i]);
 }
 const pctile = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.floor((a.length - 1) * p)))];
-const NMIN = 6, EXTENT_T = 1.6;               // points/cell; tall-column threshold (units)
+const NMIN = 4, EXTENT_T = 1.6;               // points/cell; tall-column threshold (units)
 const UNKNOWN = 0, FREE = 1, BLOCKED = 2;     // draft cell codes
 const cells = new Array(W * H).fill(UNKNOWN);
 const cellBase = new Float64Array(W * H).fill(NaN);
+const cellTop = new Float64Array(W * H).fill(NaN);
+const cellCount = new Int32Array(W * H);
 for (let k = 0; k < W * H; k++) {
   const ys = cellY[k]; if (ys.length < NMIN) continue;
   ys.sort((a, b) => a - b);
   const base = pctile(ys, 0.10), top = pctile(ys, 0.90);
-  cellBase[k] = base;
+  cellBase[k] = base; cellTop[k] = top; cellCount[k] = ys.length;
   cells[k] = (top - base) > EXTENT_T ? BLOCKED : FREE;
 }
 // Floor height = median base of FREE (flat) cells.
@@ -149,37 +156,110 @@ if (!engine.canOccupy(result.scene.spawn.position)) throw new Error('spawn not o
 
 const compId = new Int32Array(W * H).fill(-1); let nComp = 0; const comps = [];
 for (let k = 0; k < W * H; k++) { if (cells[k] !== BLOCKED || compId[k] >= 0) continue; const id = nComp++; const q2 = [k]; compId[k] = id; const members = []; while (q2.length) { const cur = q2.pop(); members.push(cur); const c = cur % W, r = Math.floor(cur / W); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nc = c + dc, nr = r + dr, nk = nr * W + nc; if (nc < 0 || nr < 0 || nc >= W || nr >= H || compId[nk] >= 0 || cells[nk] !== BLOCKED) continue; compId[nk] = id; q2.push(nk); } } comps.push(members); }
-function touchesBorder(members) { return members.some(k => { const c = k % W, r = Math.floor(k / W); return c === 0 || r === 0 || c === W - 1 || r === H - 1; }); }
+// Distinct map sides a component touches (the outer wall ring touches many).
+function borderSides(members) { const s = new Set(); for (const k of members) { const c = k % W, r = Math.floor(k / W); if (c === 0) s.add('L'); if (c === W - 1) s.add('R'); if (r === 0) s.add('T'); if (r === H - 1) s.add('B'); } return s.size; }
 function freeNeighbours(members) { let n = 0; const seen = new Set(); for (const k of members) { const c = k % W, r = Math.floor(k / W); for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = (r + dr) * W + (c + dc); if (nk >= 0 && nk < W * H && reach[nk] && !seen.has(nk)) { seen.add(nk); n++; } } } return n; }
-// candidates: interior clusters bordering the reachable area, largest first
-const candidates = comps.filter(m => m.length >= 2 && m.length <= 70 && !touchesBorder(m) && freeNeighbours(m) >= 2)
+
+// A cluster is a furniture candidate if it is reachable from the walkable floor
+// and is NOT the outer wall structure (walls touch 2+ sides / are very large).
+const candidates = comps.filter(m => m.length >= 2 && m.length <= 180 && borderSides(m) <= 1 && freeNeighbours(m) >= 2)
   .sort((a, b) => b.length - a.length);
-const names = ['Workspace', 'Seating', 'Storage Unit', 'Side Table', 'Shelf', 'Corner Furniture', 'Cabinet', 'Appliance'];
-const palette = ['#E8A830', '#4FB0E8', '#8E6FE0', '#E06C75', '#5CC98C', '#E0A3C8', '#E8C64F', '#6FD0E0'];
-const objects = []; let used = 0;
-for (const m of candidates) {
-  if (objects.length >= 5) break;
+
+// --- Anchor the REAL detected objects (YOLOv8/COCO over the capture frames) to
+// the reconstructed furniture clusters. Identity + confidence are real detector
+// output; 3D position is approximated to the nearest reachable cluster (no
+// per-object triangulation), documented honestly in each object's meta.
+const spawnX = result.scene.spawn.position[0], spawnZ = result.scene.spawn.position[2];
+function clusterInfo(m) {
   let sx = 0, sz = 0; for (const k of m) { sx += (k % W + 0.5) * CELL + ox; sz += (Math.floor(k / W) + 0.5) * CELL + oz; } sx /= m.length; sz /= m.length;
   const xs = m.map(k => (k % W) * CELL + ox), zs = m.map(k => Math.floor(k / W) * CELL + oz);
-  const minx = Math.min(...xs), maxx = Math.max(...xs) + CELL, minz = Math.min(...zs), maxz = Math.max(...zs) + CELL;
-  const h = 2.0;
+  const tops = m.map(k => cellTop[k]).filter(Number.isFinite);
+  const heightU = tops.length ? Math.max(...tops) - FLOOR_Y : 2.0;
+  // Reachable edge: the cluster cell bordering walkable floor that is nearest the
+  // spawn — objects placed here are visually on the furniture yet routable.
+  let ex = sx, ez = sz, best = Infinity;
+  for (const k of m) {
+    const c = k % W, r = Math.floor(k / W);
+    const touchesFree = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => { const nk = (r + dr) * W + (c + dc); return nk >= 0 && nk < W * H && reach[nk]; });
+    if (!touchesFree) continue;
+    const wx = (c + 0.5) * CELL + ox, wz = (r + 0.5) * CELL + oz, dd = (wx - spawnX) ** 2 + (wz - spawnZ) ** 2;
+    if (dd < best) { best = dd; ex = wx; ez = wz; }
+  }
+  return { sx, sz, ex, ez, area: m.length, heightU, minx: Math.min(...xs), maxx: Math.max(...xs) + CELL, minz: Math.min(...zs), maxz: Math.max(...zs) + CELL };
+}
+// Route to the cluster's FOOTPRINT (same way real objects route) so a cluster
+// whose centroid is buried inside the obstacle still counts as reachable.
+const probeRoutable = (a) => engine.findRoute({
+  start: result.scene.spawn.position,
+  object: { position: [a.sx, FLOOR_Y + 1, a.sz], aabb: { min: [a.minx, FLOOR_Y, a.minz], max: [a.maxx, FLOOR_Y + 2, a.maxz] }, dimensions: { w: a.maxx - a.minx, h: 2, d: a.maxz - a.minz } },
+  maxApproachDistance: config.navigation.maxApproachDistance,
+}).status === 'ok';
+const anchors = candidates.map(clusterInfo).filter(probeRoutable).sort((a, b) => b.area - a.area);
+const bedAnchor = anchors.filter(a => a.heightU < 2.0).sort((a, b) => b.area - a.area)[0] || anchors[0];
+const deskAnchor = anchors.filter(a => a !== bedAnchor && a.heightU >= 2.0).sort((a, b) => b.area - a.area)[0] || anchors.find(a => a !== bedAnchor) || anchors[0];
+const auxAnchor = anchors.find(a => a !== bedAnchor && a !== deskAnchor) || deskAnchor || bedAnchor;
+const A = { desk: deskAnchor, bed: bedAnchor, aux: auxAnchor };
+console.log('anchors  desk', deskAnchor && [deskAnchor.sx.toFixed(1), deskAnchor.sz.toFixed(1)], ' bed', bedAnchor && [bedAnchor.sx.toFixed(1), bedAnchor.sz.toFixed(1)], ' aux', auxAnchor && [auxAnchor.sx.toFixed(1), auxAnchor.sz.toFixed(1)]);
+
+const det = JSON.parse(readFileSync(path.join(SCENE_DIR, 'detections.json'), 'utf8'));
+const inv = Object.fromEntries(det.inventory.map(d => [d.label, d]));
+const title = s => s.replace(/\b\w/g, c => c.toUpperCase());
+// label -> placement (anchor + offset/height/size in working units) + presentation
+const PLAN = [
+  { label: 'bed',      anchor: 'bed',  dx: 0,    dz: 0,    yUp: 0.9, size: 3.0, category: 'Furniture',   color: '#4FB0E8', aliases: ['mattress'] },
+  { label: 'chair',    anchor: 'aux',  dx: 0,    dz: 0,    yUp: 1.6, size: 1.6, category: 'Seating',     color: '#E06C75', aliases: ['office chair', 'seat'] },
+  { label: 'laptop',   anchor: 'desk', dx: 0,    dz: 0,    yUp: 2.5, size: 1.1, category: 'Electronics', color: '#E8C64F', aliases: ['computer', 'notebook'] },
+  { label: 'cup',      anchor: 'desk', dx: 0.9,  dz: 0.5,  yUp: 2.6, size: 0.6, category: 'Items',       color: '#5CC98C', aliases: ['glass', 'mug'] },
+  { label: 'bottle',   anchor: 'desk', dx: -1.0, dz: -0.5, yUp: 2.7, size: 0.6, category: 'Items',       color: '#E8A830', aliases: ['water bottle', 'spray can'] },
+  { label: 'suitcase', anchor: 'bed',  dx: 1.8,  dz: 0.5,  yUp: 0.9, size: 1.3, category: 'Luggage',     color: '#8E6FE0', aliases: ['luggage', 'bag'] },
+];
+const objects = []; let used = 0;
+for (const p of PLAN) {
+  const d = inv[p.label], anchor = A[p.anchor];
+  if (!d || !anchor) continue;
+  const cx = anchor.ex + p.dx, cz = anchor.ez + p.dz, half = p.size / 2;
   const o = {
-    id: `poi-${used + 1}`, name: names[used], category: 'Points of interest',
-    position: [+sx.toFixed(3), +(FLOOR_Y + h / 2).toFixed(3), +sz.toFixed(3)],
-    aabb: { min: [+minx.toFixed(3), +FLOOR_Y.toFixed(3), +minz.toFixed(3)], max: [+maxx.toFixed(3), +(FLOOR_Y + h).toFixed(3), +maxz.toFixed(3)] },
-    dimensions: { w: +(maxx - minx).toFixed(3), h, d: +(maxz - minz).toFixed(3) },
-    confidence: null, color: palette[used],
-    meta: { source: 'Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders.' },
-    aliases: [], sourceFrames: [],
+    id: `poi-${used + 1}`, name: title(p.label), category: p.category,
+    position: [+cx.toFixed(3), +(FLOOR_Y + p.yUp).toFixed(3), +cz.toFixed(3)],
+    aabb: { min: [+(cx - half).toFixed(3), +FLOOR_Y.toFixed(3), +(cz - half).toFixed(3)], max: [+(cx + half).toFixed(3), +(FLOOR_Y + p.yUp + half).toFixed(3), +(cz + half).toFixed(3)] },
+    dimensions: { w: p.size, h: +(p.yUp + half).toFixed(3), d: p.size },
+    confidence: d.meanConf, color: p.color,
+    meta: {
+      source: `Detected by YOLOv8s (COCO) in ${d.frames}/${det.framesScanned} capture frames (max conf ${d.maxConf}).`,
+      detector: det.detector, framesSeen: d.frames, maxConfidence: d.maxConf,
+      placement: 'Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation).',
+    },
+    aliases: p.aliases, sourceFrames: [],
   };
   const route = engine.findRoute({ start: result.scene.spawn.position, object: o, maxApproachDistance: config.navigation.maxApproachDistance });
-  console.log(`  cand size=${m.length} freeN=${freeNeighbours(m)} pos=${o.position.map(v=>v.toFixed(1)).join(',')} route=${route.status}`);
-  if (route.status !== 'ok') continue;   // ship only routable POIs
+  console.log(`  ${o.name.padEnd(9)} conf=${d.meanConf} anchor=${p.anchor} route=${route.status}`);
+  if (route.status !== 'ok') continue;   // ship only routable objects
   objects.push(o); used++;
 }
-const catalogue = { schema: 'nammaspace/objects@1', sceneId: 'room2', sceneVersion: VERSION, units: 'm', coordinateSpace: 'scene-root', objects };
-console.log(`POIs kept (routable): ${objects.length}`);
-for (const o of objects) console.log('  ', o.name, 'at', o.position.map(v => v.toFixed(1)).join(','));
+const catalogue = {
+  schema: 'nammaspace/objects@1', sceneId: 'room2', sceneVersion: VERSION, units: 'm', coordinateSpace: 'scene-root',
+  detection: { detector: det.detector, framesScanned: det.framesScanned, note: 'Object identity and confidence are real detector output; 3D positions are anchored to reconstructed furniture clusters.' },
+  objects,
+};
+console.log(`\nObjects kept (routable, detection-backed): ${objects.length}`);
+for (const o of objects) console.log('  ', o.name, `(${o.category}, conf ${o.confidence})`, 'at', o.position.map(v => v.toFixed(1)).join(','));
+
+// Visual polish: keep the spawn POSITION (it routes to every object) and only
+// turn it to look down its longest clear line of walkable floor, so the first
+// frame is a deep view across the room rather than a near wall. (Three.js cameras
+// look down -Z, so facing direction (dx,dz) is yaw = atan2(-dx,-dz).)
+{
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  let best = { len: -1, dx: Math.sin(existing.spawn.yaw ?? 0), dz: Math.cos(existing.spawn.yaw ?? 0) };
+  for (const [dc, dr] of DIRS) {
+    let steps = 0, nc = sCol + dc, nr = sRow + dr;
+    while (nc >= 0 && nr >= 0 && nc < W && nr < H && reach[nr * W + nc]) { steps++; nc += dc; nr += dr; }
+    const len = steps * CELL * Math.hypot(dc, dr);
+    if (len > best.len) best = { len, dx: dc, dz: dr };
+  }
+  result.scene.spawn.yaw = +Math.atan2(-best.dx, -best.dz).toFixed(5);
+  console.log(`spawn kept at (${result.scene.spawn.position[0].toFixed(1)}, ${result.scene.spawn.position[2].toFixed(1)}); yaw ${result.scene.spawn.yaw} down longest sightline ${best.len.toFixed(1)}u`);
+}
 
 // ---------------------------------------------------------------------------
 // 7. Write files.
