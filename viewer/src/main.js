@@ -20,7 +20,7 @@ import { createArrivalPopup } from './ui/arrivalPopup.js';
 
 // Core
 import { enterWalkMode, enterExploreMode, isWalkMode } from './core/modeManager.js';
-import { on } from './core/eventBus.js';
+import { on, emit } from './core/eventBus.js';
 
 // UI
 import { createTopNav, updateNavScene, updateNavFps, updateNavStatus } from './ui/topNav.js';
@@ -242,9 +242,27 @@ async function init() {
   // -----------------------------------------------------------------------
   // Viewer toolbar callbacks
   // -----------------------------------------------------------------------
+  // Elevation / fly toggle (toolbar button or the F key both route here).
+  function restoreGroundStatus() {
+    if (navigationConnection?.ready) updateNavStatus(getActiveRoute() ? 'Route active' : navigationConnection.message, true);
+    else updateNavStatus(navigationConnection?.message ?? 'Ready', navigationConnection?.ready ?? true);
+  }
+  controls.onElevationChange = (isOn, info = {}) => {
+    emit(isOn ? 'elevation:on' : 'elevation:off');
+    if (info.landed === false) updateNavStatus('Elevation held — no clear floor to land on here', false);
+    else if (isOn) updateNavStatus('Elevation on · E/Space up · Q/Ctrl down · F to land', true);
+    else restoreGroundStatus();
+  };
+
   createViewerControls({
     onToggleExplorer: () => toggleExplorer(),
     onWalk: requestWalk,
+    onToggleElevation: () => {
+      if (!controls) return;
+      // Vertical keys need pointer lock; enter walk first if we're not already.
+      if (!isWalkMode() && !document.pointerLockElement) requestWalk();
+      controls.toggleElevation();
+    },
     onReset: () => {
       if (controls && controls.reset() === false) updateNavStatus('Reset position is blocked', false);
     },

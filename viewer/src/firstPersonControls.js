@@ -4,10 +4,14 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 /**
  * Desktop free-roam controller.
  * - PointerLockControls handles mouse-look + pointer lock (Esc releases).
- * - WASD moves on the horizontal plane; Q/E fly down/up when player.flyVertical
- *   is set (useful while a reconstruction's floor/scale is uncertain).
- * - Camera stays within scene bounds (with margin). When flyVertical is off, Y is
- *   pinned to eyeHeight (the capture height); real floor-following/collision is M3.
+ * - WASD moves on the horizontal plane; Q/Ctrl + E/Space fly down/up whenever
+ *   vertical movement is enabled — either by player.flyVertical (uncalibrated
+ *   scenes) or by the Elevation toggle (F) on a grounded, collision-checked scene.
+ * - Elevation mode lets you rise above furniture/walls in a tight room where the
+ *   flat (XZ) collision grid keeps blocking you; collision is suspended while
+ *   airborne, and re-grounding verifies the landing cell is clear first.
+ * - Camera stays within scene bounds (with margin). While grounded, Y is pinned
+ *   to eyeHeight (the capture / walk height).
  */
 export class FirstPersonControls {
   constructor(camera, domElement, sceneConfig) {
@@ -19,6 +23,11 @@ export class FirstPersonControls {
     this.walkSpeed = p.walkSpeed ?? 3.2;
     this.sprintMultiplier = p.sprintMultiplier ?? 2.2;
     this.flyVertical = p.flyVertical ?? false;
+    // User-toggled elevation/fly (F or the toolbar button). Independent of
+    // flyVertical so a grounded, collision-checked scene can still rise to
+    // clear obstacles. onElevationChange(on, {landed}) lets the UI react.
+    this.elevationMode = false;
+    this.onElevationChange = null;
 
     const b = sceneConfig.bounds || { min: [-50, 0, -50], max: [50, 10, 50] };
     this.min = new THREE.Vector3().fromArray(b.min);
@@ -73,6 +82,36 @@ export class FirstPersonControls {
     return this._collisionChecker;
   }
 
+  /** True when vertical movement is currently available (fly or elevation). */
+  canFly() {
+    return this.flyVertical || this.elevationMode;
+  }
+
+  toggleElevation() {
+    return this.setElevation(!this.elevationMode);
+  }
+
+  /**
+   * Turn elevation/fly on or off. Returns the resulting elevationMode.
+   * When grounding (on === false) on a collision-checked scene, the landing
+   * cell at eyeHeight must be clear; otherwise we stay airborne so the camera
+   * never drops inside a wall, and report {landed:false}.
+   */
+  setElevation(on) {
+    if (!on && this.elevationMode && this._collisionChecker?.canOccupy) {
+      const landing = this.camera.position.clone();
+      landing.y = this.eyeHeight;
+      if (!this._collisionChecker.canOccupy(landing)) {
+        this.onElevationChange?.(true, { landed: false });
+        return true; // still elevated — nowhere clear to land here
+      }
+    }
+    this.elevationMode = on;
+    if (!on) this._velocity.y = 0;
+    this.onElevationChange?.(on, { landed: true });
+    return on;
+  }
+
   _setKey(code, isDown, event) {
     switch (code) {
       case 'KeyW': case 'ArrowUp': this.keys.forward = isDown; break;
@@ -81,7 +120,11 @@ export class FirstPersonControls {
       case 'KeyD': case 'ArrowRight': this.keys.right = isDown; break;
       case 'ShiftLeft': case 'ShiftRight': this.keys.sprint = isDown; break;
       case 'KeyE': case 'Space': this.keys.up = isDown; if (event) event.preventDefault(); break;
-      case 'KeyQ': this.keys.down = isDown; break;
+      case 'KeyQ': case 'ControlLeft': case 'ControlRight': this.keys.down = isDown; break;
+      case 'KeyF':
+        if (isDown) this.toggleElevation();
+        if (event) event.preventDefault();
+        break;
       case 'Escape':
         if (isDown) this.controls.unlock();
         break;
@@ -120,8 +163,9 @@ export class FirstPersonControls {
     if (this.keys.right) wish.add(this._right);
     if (this.keys.left) wish.sub(this._right);
     if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(speed);
+    const canFly = this.canFly();
     let wishY = 0;
-    if (this.flyVertical) {
+    if (canFly) {
       if (this.keys.up) wishY += speed;
       if (this.keys.down) wishY -= speed;
     }
@@ -136,7 +180,7 @@ export class FirstPersonControls {
     const candidatePos = this.camera.position.clone().addScaledVector(this._velocity, dt);
 
     // Constraints: hold eye height when grounded; clamp inside padded bounds.
-    if (!this.flyVertical) {
+    if (!canFly) {
       candidatePos.y = this.eyeHeight;
     } else {
       candidatePos.y = THREE.MathUtils.clamp(candidatePos.y, this.min.y, this.max.y);
@@ -144,8 +188,10 @@ export class FirstPersonControls {
     candidatePos.x = THREE.MathUtils.clamp(candidatePos.x, this.min.x, this.max.x);
     candidatePos.z = THREE.MathUtils.clamp(candidatePos.z, this.min.z, this.max.z);
 
-    // Optional collision hook
-    if (this._collisionChecker) {
+    // Collision hook applies only while grounded. In elevation mode the player
+    // is flying over the furniture/walls that the flat occupancy grid marks as
+    // blocked, so the XZ collision is suspended; bounds still contain them.
+    if (this._collisionChecker && !this.elevationMode) {
       const allowed = this._collisionChecker(this.camera.position, candidatePos);
       if (allowed) {
         this.camera.position.copy(candidatePos);

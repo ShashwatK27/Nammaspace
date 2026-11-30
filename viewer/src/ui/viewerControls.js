@@ -13,6 +13,7 @@
 import { on } from '../core/eventBus.js';
 
 let _walkBtn = null;
+let _flyBtn = null;
 let _objectsBtn = null;
 let _mapBtn = null;
 let _markersBtn = null;
@@ -29,6 +30,10 @@ export function createViewerControls(callbacks = {}) {
     <button class="vc-btn vc-labeled" id="vc-walk" title="Enter walk mode" aria-label="Enter walk mode">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="4.5" r="2" fill="currentColor"/><path d="M10.5 8h3l2.5 5h-2l-1-2.5V14l2 4h-2l-2-4-2 4H7l2-4v-3.5L8 13H6l2.5-5z" fill="currentColor"/></svg>
       <span class="vc-label">Walk</span>
+    </button>
+    <button class="vc-btn vc-labeled" id="vc-fly" title="Toggle elevation / fly (F) — rise above obstacles; E/Space up, Q/Ctrl down" aria-label="Toggle elevation / fly" aria-pressed="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l4 4h-3v6h3l-4 4-4-4h3V7H8l4-4z" fill="currentColor"/><path d="M4 21h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span class="vc-label">Fly</span>
     </button>
     <button class="vc-btn" id="vc-reset" title="Reset camera (R)" aria-label="Reset camera position">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 4V1L8 5l4 4V6a6 6 0 11-6 6H4a8 8 0 108-8z" fill="currentColor"/></svg>
@@ -48,6 +53,7 @@ export function createViewerControls(callbacks = {}) {
   document.body.appendChild(bar);
 
   _walkBtn = document.getElementById('vc-walk');
+  _flyBtn = document.getElementById('vc-fly');
   _objectsBtn = document.getElementById('vc-objects');
   _mapBtn = document.getElementById('vc-map');
   _markersBtn = document.getElementById('vc-markers');
@@ -55,6 +61,7 @@ export function createViewerControls(callbacks = {}) {
 
   _objectsBtn.addEventListener('click', () => callbacks.onToggleExplorer?.());
   _walkBtn.addEventListener('click', () => callbacks.onWalk?.());
+  _flyBtn.addEventListener('click', () => callbacks.onToggleElevation?.());
   document.getElementById('vc-reset').addEventListener('click', () => callbacks.onReset?.());
   document.getElementById('vc-markers').addEventListener('click', () => callbacks.onToggleMarkers?.());
   _mapBtn.addEventListener('click', () => callbacks.onToggleMap?.());
@@ -63,6 +70,9 @@ export function createViewerControls(callbacks = {}) {
   // Sync walk button active state with mode changes
   on('mode:walk', () => _walkBtn?.classList.add('active'));
   on('mode:explore', () => _walkBtn?.classList.remove('active'));
+  // Sync fly button with elevation state (toggled by button OR the F key)
+  on('elevation:on', () => { _flyBtn?.classList.add('active'); _flyBtn?.setAttribute('aria-pressed', 'true'); });
+  on('elevation:off', () => { _flyBtn?.classList.remove('active'); _flyBtn?.setAttribute('aria-pressed', 'false'); });
   on('explorer:open', () => _objectsBtn?.classList.add('active'));
   on('explorer:close', () => _objectsBtn?.classList.remove('active'));
 
