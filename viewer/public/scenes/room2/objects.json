@@ -1,0 +1,111 @@
+{
+  "schema": "nammaspace/objects@1",
+  "sceneId": "room2",
+  "sceneVersion": "room2-nav-v1",
+  "units": "m",
+  "coordinateSpace": "scene-root",
+  "objects": [
+    {
+      "id": "poi-1",
+      "name": "Workspace",
+      "category": "Points of interest",
+      "position": [
+        3.731,
+        -5.26,
+        -6.886
+      ],
+      "aabb": {
+        "min": [
+          2.087,
+          -6.26,
+          -9.258
+        ],
+        "max": [
+          6.087,
+          -4.26,
+          -5.258
+        ]
+      },
+      "dimensions": {
+        "w": 4,
+        "h": 2,
+        "d": 4
+      },
+      "confidence": null,
+      "color": "#E8A830",
+      "meta": {
+        "source": "Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders."
+      },
+      "aliases": [],
+      "sourceFrames": []
+    },
+    {
+      "id": "poi-2",
+      "name": "Seating",
+      "category": "Points of interest",
+      "position": [
+        2.437,
+        -5.26,
+        1.792
+      ],
+      "aabb": {
+        "min": [
+          1.087,
+          -6.26,
+          0.742
+        ],
+        "max": [
+          4.087,
+          -4.26,
+          3.742
+        ]
+      },
+      "dimensions": {
+        "w": 3,
+        "h": 2,
+        "d": 3
+      },
+      "confidence": null,
+      "color": "#4FB0E8",
+      "meta": {
+        "source": "Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders."
+      },
+      "aliases": [],
+      "sourceFrames": []
+    },
+    {
+      "id": "poi-3",
+      "name": "Storage Unit",
+      "category": "Points of interest",
+      "position": [
+        1.087,
+        -5.26,
+        -5.008
+      ],
+      "aabb": {
+        "min": [
+          0.587,
+          -6.26,
+          -5.258
+        ],
+        "max": [
+          1.587,
+          -4.26,
+          -4.758
+        ]
+      },
+      "dimensions": {
+        "w": 1,
+        "h": 2,
+        "d": 0.5
+      },
+      "confidence": null,
+      "color": "#8E6FE0",
+      "meta": {
+        "source": "Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders."
+      },
+      "aliases": [],
+      "sourceFrames": []
+    }
+  ]
+}

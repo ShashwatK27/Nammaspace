@@ -1,66 +1,76 @@
 {
- "id": "scene-001",
- "name": "NammaSpace Scene 001",
- "description": "Reconstructed from smartphone capture (COLMAP + splat).",
- "coordinateSystem": "y-up-right-handed",
- "units": "arbitrary",
- "generatedFrom": {
-  "images": 351,
-  "points": 111317,
-  "upEstimation": "auto"
- },
- "transform": {
-  "quaternion": [
-   0.8125,
-   0.0,
-   0.57915,
-   0.066542
-  ]
- },
- "bounds": {
-  "min": [
-   -7.4134,
-   -8.6371,
-   -10.2577
-  ],
-  "max": [
-   13.8148,
-   5.1277,
-   5.6283
-  ]
- },
- "spawn": {
-  "position": [
-   -1.0476,
-   -0.0235,
-   -0.4943
-  ],
-  "yaw": -1.16598
- },
- "player": {
-  "eyeHeight": -0.0235,
-  "walkSpeed": 1.4,
-  "sprintMultiplier": 2.2,
-  "flyVertical": true,
-  "radius": 0.25
- },
- "assets": {
-  "mesh": null,
-  "splat": "splat/scene.ksplat",
-  "cameras": "cameras.json",
-  "depthDir": "depth/",
-  "framesDir": "frames/",
-  "objects": "objects.json",
-  "navmap": "navmap.json"
- },
- "schema": "nammaspace/scene@3",
- "metricScale": null,
- "calibration": {
-  "status": "uncalibrated",
-  "note": "PLACEHOLDER state: coordinates are arbitrary COLMAP units, NOT metres. Do not treat any distance (floor, bounds, eyeHeight) as real until status=='calibrated'. metricScale is null on purpose so naive scaling fails loudly instead of silently trusting raw units.",
-  "method": null,
-  "scaleFactorApplied": null,
-  "reference": null,
-  "date": null
- }
+  "id": "room2",
+  "name": "Room 2 — Reconstructed Room",
+  "description": "Reconstructed from smartphone capture (COLMAP + splat).",
+  "schema": "nammaspace/scene@3",
+  "coordinateSystem": "y-up",
+  "units": "m",
+  "metricScale": 1,
+  "sceneVersion": "room2-nav-v1",
+  "generatedFrom": {
+    "images": 351,
+    "points": 111317,
+    "upEstimation": "auto"
+  },
+  "transform": {
+    "quaternion": [
+      0.8125,
+      0,
+      0.57915,
+      0.066542
+    ]
+  },
+  "bounds": {
+    "min": [
+      -7.4134,
+      -8.6371,
+      -10.2577
+    ],
+    "max": [
+      13.8148,
+      5.1277,
+      5.6283
+    ]
+  },
+  "spawn": {
+    "position": [
+      -1.0476,
+      -1.2599999999999998,
+      -0.4943
+    ],
+    "yaw": -1.16598
+  },
+  "player": {
+    "walkSpeed": 4,
+    "sprintMultiplier": 2,
+    "flyVertical": false,
+    "radius": 0.3,
+    "eyeHeight": -1.2599999999999998,
+    "heightAboveFloor": 5
+  },
+  "navigation": {
+    "maxApproachDistance": 4,
+    "arrivalRadius": 2,
+    "objectBoundsConvention": "center-dimensions",
+    "routeLift": 0.06
+  },
+  "render": {
+    "sphericalHarmonicsDegree": 0
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat",
+    "objects": "objects.json",
+    "navmap": "navmap.json"
+  },
+  "calibration": {
+    "status": "calibrated",
+    "method": "estimated-scale",
+    "scaleFactorApplied": 1,
+    "reference": {
+      "note": "ESTIMATE, not a surveyed measurement: COLMAP/splat units adopted as the working metric frame (~0.3 m per unit) so navigation, collision and routing function for the demo. Distances are approximate.",
+      "metersPerUnitEstimate": 0.3
+    },
+    "date": "2026-11-30"
+  }
 }

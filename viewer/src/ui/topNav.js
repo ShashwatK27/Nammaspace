@@ -8,16 +8,18 @@
 import { on } from '../core/eventBus.js';
 
 // Known scenes offered in the top-bar switcher. Each loads via ?scene=<id>.
-// Order: the navigation showcase first, then the real reconstructions.
+// Order: the real navigable reconstruction first, then the synthetic showcase,
+// then free-roam-only reconstructions.
 const SCENES = [
-  { id: 'navigation-test-room', label: 'Navigation Demo — POI + pathfinding' },
+  { id: 'room2', label: 'Room 2 — reconstructed · POI + navigation' },
+  { id: 'navigation-test-room', label: 'Navigation Demo (synthetic) — POI + pathfinding' },
   { id: 'multiroom', label: 'Multi-room Apartment — free-roam' },
-  { id: 'room2', label: 'Room — 3DGS (free-roam)' },
   { id: 'livingroom', label: 'Living Room — 4K (free-roam)' },
 ];
+const DEFAULT_SCENE = 'room2';
 
 export function createTopNav(sceneName) {
-  const current = new URLSearchParams(location.search).get('scene') || 'navigation-test-room';
+  const current = new URLSearchParams(location.search).get('scene') || DEFAULT_SCENE;
   const options = SCENES.map(
     (s) => `<option value="${s.id}"${s.id === current ? ' selected' : ''}>${s.label}</option>`,
   ).join('');
