@@ -147,8 +147,43 @@ export class NavigationEngine {
 
   _failure(reason) { return { status: 'unreachable', reason, message: 'No route available.', waypoints: [], approachPoint: null, distance: null }; }
 
-  _route(from, to, simplify = true) {
-    if (!this.canOccupy(from)) return this._failure('invalid-start');
+  /**
+   * Resolve a usable start point for the player. Walk-mode collision lets the
+   * player stand on open floor slightly inside the router's clearance margin
+   * (its radius is stricter), which would otherwise fail every route from that
+   * spot. Snap such a start onto the nearest walkable cell centre — but only
+   * from a FREE cell, never out of a blocked one (that is snapping through a
+   * wall). Returns the exact point when already valid, a snapped cell centre
+   * when recoverable, or null when the start is genuinely inside an obstacle.
+   */
+  _entry(from) {
+    if (this.canOccupy(from)) {
+      const i = this._index(from);
+      if (i >= 0 && this.walkable[i] && this.canMove(from, this._point(i))) return from;
+    }
+    const idx = this._index(from);
+    if (idx < 0 || this.map.grid[idx] !== FREE) return null;
+    const c0 = idx % this.cols, r0 = Math.floor(idx / this.cols);
+    const maxRings = Math.max(1, Math.ceil(1.5 / this.map.cellSize));
+    for (let ring = 0; ring <= maxRings; ring++) {
+      let best = -1, bestD = Infinity;
+      for (let dr = -ring; dr <= ring; dr++) for (let dc = -ring; dc <= ring; dc++) {
+        if (Math.max(Math.abs(dr), Math.abs(dc)) !== ring) continue;
+        const c = c0 + dc, r = r0 + dr;
+        if (c < 0 || r < 0 || c >= this.cols || r >= this.rows) continue;
+        const i = r * this.cols + c;
+        if (!this.walkable[i]) continue;
+        const d = distance(from, this._point(i));
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      if (best >= 0) return this._point(best);
+    }
+    return null;
+  }
+
+  _route(fromRaw, to, simplify = true) {
+    const from = this._entry(fromRaw);
+    if (!from) return this._failure('invalid-start');
     if (!this.canOccupy(to)) return this._failure('invalid-goal');
     const start = this._index(from), goal = this._index(to);
     // Keep valid exact endpoints; never teleport blocked endpoints to another cell.
@@ -211,8 +246,9 @@ export class NavigationEngine {
     return this._route(from, position(goal), simplify);
   }
 
-  _routeToObject(start, object, { simplify, maxApproachDistance }) {
-    if (!this.canOccupy(start)) return this._failure('invalid-start');
+  _routeToObject(startRaw, object, { simplify, maxApproachDistance }) {
+    const start = this._entry(startRaw);
+    if (!start) return this._failure('invalid-start');
     if (!Number.isFinite(maxApproachDistance) || maxApproachDistance <= this.radius) throw new Error('maxApproachDistance must exceed the player radius');
     const lo = position(object?.aabb?.min), hi = position(object?.aabb?.max);
     if (lo.some((v, i) => v > hi[i])) throw new Error('Invalid object AABB');
