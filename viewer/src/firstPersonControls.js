@@ -34,9 +34,18 @@ export class FirstPersonControls {
     this._velocity = new THREE.Vector3();
     this._forward = new THREE.Vector3();
     this._right = new THREE.Vector3();
+    this._collisionChecker = null;
 
-    this._onKeyDown = (e) => this._setKey(e.code, true, e);
+    this._onKeyDown = (e) => {
+      // Typing in panels must never move or reset the camera.
+      if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (this.controls.isLocked) this._setKey(e.code, true, e);
+    };
     this._onKeyUp = (e) => this._setKey(e.code, false);
+    this.controls.addEventListener('unlock', () => {
+      this.keys = Object.create(null);
+      this._velocity.set(0, 0, 0);
+    });
     document.addEventListener('keydown', this._onKeyDown);
     document.addEventListener('keyup', this._onKeyUp);
 
@@ -52,6 +61,18 @@ export class FirstPersonControls {
     this.controls.addEventListener('unlock', unlockedCb);
   }
 
+  /**
+   * Hook for future collision-safe navigation integration.
+   * @param {function(THREE.Vector3, THREE.Vector3): boolean | null} checker
+   */
+  setCollisionChecker(checker) {
+    this._collisionChecker = typeof checker === 'function' ? checker : null;
+  }
+
+  getCollisionChecker() {
+    return this._collisionChecker;
+  }
+
   _setKey(code, isDown, event) {
     switch (code) {
       case 'KeyW': case 'ArrowUp': this.keys.forward = isDown; break;
@@ -61,6 +82,9 @@ export class FirstPersonControls {
       case 'ShiftLeft': case 'ShiftRight': this.keys.sprint = isDown; break;
       case 'KeyE': case 'Space': this.keys.up = isDown; if (event) event.preventDefault(); break;
       case 'KeyQ': this.keys.down = isDown; break;
+      case 'Escape':
+        if (isDown) this.controls.unlock();
+        break;
       case 'KeyR':
         if (isDown) { this.reset(); if (event) event.preventDefault(); }
         break;
@@ -69,10 +93,16 @@ export class FirstPersonControls {
 
   reset() {
     const s = this.spawn.position;
-    this.camera.position.set(s[0], s[1] ?? this.eyeHeight, s[2]);
+    const candidate = new THREE.Vector3(s[0], s[1] ?? this.eyeHeight, s[2]);
+    if (this._collisionChecker?.canOccupy && !this._collisionChecker.canOccupy(candidate)) {
+      this._velocity.set(0, 0, 0);
+      return false;
+    }
+    this.camera.position.copy(candidate);
     // PointerLockControls yaw is the camera's Y rotation; pitch resets to level.
     this.camera.rotation.set(0, this.spawn.yaw ?? 0, 0, 'YXZ');
     this._velocity.set(0, 0, 0);
+    return true;
   }
 
   update(dt) {
@@ -102,16 +132,29 @@ export class FirstPersonControls {
     this._velocity.x += (wish.x - this._velocity.x) * t;
     this._velocity.z += (wish.z - this._velocity.z) * t;
     this._velocity.y += (wishY - this._velocity.y) * t;
-    this.camera.position.addScaledVector(this._velocity, dt);
+
+    const candidatePos = this.camera.position.clone().addScaledVector(this._velocity, dt);
 
     // Constraints: hold eye height when grounded; clamp inside padded bounds.
     if (!this.flyVertical) {
-      this.camera.position.y = this.eyeHeight;
+      candidatePos.y = this.eyeHeight;
     } else {
-      this.camera.position.y = THREE.MathUtils.clamp(this.camera.position.y, this.min.y, this.max.y);
+      candidatePos.y = THREE.MathUtils.clamp(candidatePos.y, this.min.y, this.max.y);
     }
-    this.camera.position.x = THREE.MathUtils.clamp(this.camera.position.x, this.min.x, this.max.x);
-    this.camera.position.z = THREE.MathUtils.clamp(this.camera.position.z, this.min.z, this.max.z);
+    candidatePos.x = THREE.MathUtils.clamp(candidatePos.x, this.min.x, this.max.x);
+    candidatePos.z = THREE.MathUtils.clamp(candidatePos.z, this.min.z, this.max.z);
+
+    // Optional collision hook
+    if (this._collisionChecker) {
+      const allowed = this._collisionChecker(this.camera.position, candidatePos);
+      if (allowed) {
+        this.camera.position.copy(candidatePos);
+      } else {
+        this._velocity.set(0, 0, 0);
+      }
+    } else {
+      this.camera.position.copy(candidatePos);
+    }
   }
 
   dispose() {

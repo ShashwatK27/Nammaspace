@@ -1,0 +1,8 @@
+.ap-toast { position:fixed; top:23%; left:50%; z-index:1100; display:flex; align-items:center; gap:14px; box-sizing:border-box; width:max-content; max-width:min(420px,calc(100vw - 32px)); padding:18px 24px; border:1px solid #438671; border-radius:14px; background:linear-gradient(135deg,#143c33f7,#122c32f7); color:#f1fff8; box-shadow:0 14px 48px #0007; font:14px/1.4 system-ui,sans-serif; opacity:0; transform:translate(-50%,10px); transition:opacity 180ms ease,transform 180ms ease; pointer-events:none; user-select:none; }
+.ap-toast[hidden] { display:none; }
+.ap-toast.is-visible { opacity:1; transform:translate(-50%,0); }
+.ap-icon { display:grid; place-items:center; flex:0 0 42px; width:42px; height:42px; border-radius:50%; background:#53db9d1f; border:1px solid #61dca766; color:#82edb6; }
+.ap-copy { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.ap-title { font-size:16px; font-weight:700; }
+.ap-detail { font-size:12px; color:#bdd8cd; overflow-wrap:anywhere; }
+@media(prefers-reduced-motion:reduce) { .ap-toast { transition:none; } }

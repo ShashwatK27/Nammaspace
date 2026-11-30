@@ -24,16 +24,23 @@ scenes/<id>/
 └── frames/<frameId>.jpg  # the registered frames (source for masks/objects)
 ```
 
-## 3. `scene.json` (v2 — extends the Round 1 schema)
+## 3. `scene.json` (v3 — adds explicit calibration status to v2)
 ```jsonc
 {
   "id": "apartment",
-  "schema": "nammaspace/scene@2",
+  "schema": "nammaspace/scene@3",
   "coordinateSystem": "y-up-right-handed",
-  "units": "m",
-  "metricScale": 1.0,              // already applied to splat+poses; 1.0 = coords are metres
+  "units": "m",                    // "m" ONLY when calibrated; "arbitrary" while uncalibrated
+  "metricScale": 1.0,              // 1.0 = coords are already metres; null while uncalibrated
+  "calibration": {                 // AUTHORITATIVE flag — gate nav/objects on this, not metricScale
+    "status": "calibrated",        // "uncalibrated" | "calibrated"
+    "method": "camera-baseline",   // how scale was measured (or null)
+    "scaleFactorApplied": 0.1976,  // the raw factor baked into coords at export (audit only; null if uncalibrated)
+    "reference": { "frames": ["f00020","f00180"], "knownMetres": 4.0, "modelDistance": 20.24 },
+    "date": "2026-11-28"
+  },
   "transform": { "quaternion": [x,y,z,w] },   // display up-axis correction
-  "bounds": { "min": [x,y,z], "max": [x,y,z] },// metres
+  "bounds": { "min": [x,y,z], "max": [x,y,z] },// metres (when calibrated)
   "spawn":  { "position": [x,y,z], "yaw": 0.0 },
   "player": { "eyeHeight": 1.6, "radius": 0.25, "walkSpeed": 1.4 }, // metres / m·s⁻¹
   "assets": {
@@ -46,13 +53,27 @@ scenes/<id>/
   }
 }
 ```
+**Calibration gate:** consumers key off `calibration.status`, **never** off `metricScale`
+(a placeholder `1.0` and a calibrated `1.0` are indistinguishable). While `uncalibrated`,
+`units` is `"arbitrary"` and `metricScale` is `null` so any naive scaling fails loudly.
 
 ## 4. Metric scale (how we get real metres)
 At capture we place / measure **one known reference distance** (e.g. a 1.000 m tape, a
-printed A-series marker, or a measured door width). After COLMAP:
-`metricScale = known_metres / measured_distance_in_model`, applied to all point/camera
-coordinates before export. **Record the reference and the resulting scale in `scene.json`
-and the capture log** so it is auditable (R2 wants claims backed by evidence).
+printed A-series marker, a measured door width, or the real distance between two camera
+positions). After COLMAP, compute the factor
+`s = known_metres / measured_distance_in_model` and **multiply every splat, point and
+camera coordinate by `s` at export** (the Team Lord does this, once). The bundle that ships
+is therefore **already in metres**.
+
+**Who applies the scale — unambiguous rule (so the four workstreams stay consistent):**
+- The Team Lord bakes `s` into the exported coordinates **one time, at export**.
+- **No downstream consumer ever multiplies by `metricScale`** — not the viewer (confirmed: it
+  reads `transform`/`bounds`/`spawn`/`player` verbatim and never scales), not the nav grid,
+  not the object pipeline. Everyone reads **metres** directly.
+- The stored `metricScale` field is a **flag, kept at `1.0`**, meaning "these coords are
+  already metres." It is the number a consumer *would* multiply by, and it is `1.0` precisely
+  so nobody double-scales. The raw factor `s` that was baked in is recorded in the **capture
+  log** (not re-applied) for auditability (R2 wants claims backed by evidence).
 
 ## 5. `cameras.json` — poses + preprocessing (critical for projecting masks to 3D)
 ```jsonc

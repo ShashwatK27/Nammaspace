@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { versionedAsset } from './bundle/sceneContract.js';
+import { isSafeCataloguePath } from './data/sceneObjects.js';
+import { buildNavigationFixture } from './navigation/fixtureScene.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
 
@@ -13,7 +16,7 @@ import * as GaussianSplats3D from '@mkkellogg/gaussian-splats-3d';
  *   both null                        -> procedural placeholder room (M1)
  */
 export async function loadScene(sceneUrl) {
-  const config = await fetch(sceneUrl).then((r) => {
+  const config = await fetch(sceneUrl, {cache:'no-store'}).then((r) => {
     if (!r.ok) throw new Error(`scene.json not found: ${sceneUrl} (${r.status})`);
     return r.json();
   });
@@ -24,10 +27,13 @@ export async function loadScene(sceneUrl) {
   const debug = { splatCount: null, splatError: null };
 
   const assets = config.assets || {};
-  if (assets.mesh) {
+  for (const key of ['mesh','splat']) if (assets[key] && !isSafeCataloguePath(assets[key])) throw new Error(`Invalid ${key} asset path`);
+  if (config.syntheticNavigationFixture === true && config.id === 'navigation-test-room') {
+    root.add(await buildNavigationFixture(config, baseUrl));
+  } else if (assets.mesh) {
     // Handles both meshes and point-cloud GLBs (e.g. VGGT output). Style any
     // Points so they're visible, and count them.
-    const gltf = await new GLTFLoader().loadAsync(baseUrl + assets.mesh);
+    const gltf = await new GLTFLoader().loadAsync(versionedAsset(baseUrl, assets.mesh, config));
     let pts = 0;
     gltf.scene.traverse((o) => {
       if (o.isPoints) {
@@ -59,7 +65,7 @@ export async function loadScene(sceneUrl) {
       sphericalHarmonicsDegree: shDegree,
     });
     try {
-      await dropIn.addSplatScene(baseUrl + assets.splat, {
+      await dropIn.addSplatScene(versionedAsset(baseUrl, assets.splat, config), {
         format: fmt, showLoadingUI: false, splatAlphaRemovalThreshold: 5, rotation: q,
       });
       root.add(dropIn);

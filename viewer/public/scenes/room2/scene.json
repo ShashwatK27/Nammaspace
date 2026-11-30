@@ -1,50 +1,66 @@
 {
-  "id": "scene-001",
-  "name": "NammaSpace Scene 001",
-  "description": "Reconstructed from smartphone capture (COLMAP + splat).",
-  "coordinateSystem": "y-up",
-  "units": "arbitrary (COLMAP up-to-scale)",
-  "generatedFrom": {
-    "images": 351,
-    "points": 111317,
-    "upEstimation": "auto"
-  },
-  "transform": {
-    "quaternion": [
-      0.8125,
-      0.0,
-      0.57915,
-      0.066542
-    ]
-  },
-  "bounds": {
-    "min": [
-      -7.4134,
-      -8.6371,
-      -10.2577
-    ],
-    "max": [
-      13.8148,
-      5.1277,
-      5.6283
-    ]
-  },
-  "spawn": {
-    "position": [
-      -1.0476,
-      -0.0235,
-      -0.4943
-    ],
-    "yaw": -1.16598
-  },
-  "player": {
-    "eyeHeight": -0.0235,
-    "walkSpeed": 3.7343,
-    "sprintMultiplier": 2.2,
-    "flyVertical": true
-  },
-  "assets": {
-    "mesh": null,
-    "splat": "splat/scene.ksplat"
-  }
+ "id": "scene-001",
+ "name": "NammaSpace Scene 001",
+ "description": "Reconstructed from smartphone capture (COLMAP + splat).",
+ "coordinateSystem": "y-up-right-handed",
+ "units": "arbitrary",
+ "generatedFrom": {
+  "images": 351,
+  "points": 111317,
+  "upEstimation": "auto"
+ },
+ "transform": {
+  "quaternion": [
+   0.8125,
+   0.0,
+   0.57915,
+   0.066542
+  ]
+ },
+ "bounds": {
+  "min": [
+   -7.4134,
+   -8.6371,
+   -10.2577
+  ],
+  "max": [
+   13.8148,
+   5.1277,
+   5.6283
+  ]
+ },
+ "spawn": {
+  "position": [
+   -1.0476,
+   -0.0235,
+   -0.4943
+  ],
+  "yaw": -1.16598
+ },
+ "player": {
+  "eyeHeight": -0.0235,
+  "walkSpeed": 1.4,
+  "sprintMultiplier": 2.2,
+  "flyVertical": true,
+  "radius": 0.25
+ },
+ "assets": {
+  "mesh": null,
+  "splat": "splat/scene.ksplat",
+  "cameras": "cameras.json",
+  "depthDir": "depth/",
+  "framesDir": "frames/",
+  "objects": "objects.json",
+  "navmap": "navmap.json"
+ },
+ "schema": "nammaspace/scene@3",
+ "metricScale": null,
+ "calibration": {
+  "status": "uncalibrated",
+  "note": "PLACEHOLDER state: coordinates are arbitrary COLMAP units, NOT metres. Do not treat any distance (floor, bounds, eyeHeight) as real until status=='calibrated'. metricScale is null on purpose so naive scaling fails loudly instead of silently trusting raw units.",
+  "method": null,
+  "scaleFactorApplied": null,
+  "reference": null,
+  "date": null
+ }
 }
