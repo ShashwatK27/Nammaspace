@@ -29,7 +29,9 @@ export class RouteRenderer {
     this._activeRoute=null;this._disposables=[];this._clock=new THREE.Clock();
     this._destRing=null;this._destRingMat=null;this._destFill=null;this._destFillMat=null;
     this._beam=null;this._beamMat=null;
-    this.beaconHeight=2.2;
+    // Tall enough to clear a ~1.5-unit standing eye height and read as a wayfinding
+    // pillar from across the room when the player is looking straight ahead.
+    this.beaconHeight=6.5;
   }
 
   renderRoute(route) {
@@ -95,10 +97,12 @@ export class RouteRenderer {
 
     // AR destination beacon: a translucent vertical beam so the target is
     // visible over furniture and from across the room, like a dropped pin.
-    const beamGeo=new THREE.CylinderGeometry(radius*.16,radius*.30,this.beaconHeight,20,1,true);
-    this._beamMat=new THREE.MeshBasicMaterial({color:ICE_BLUE,transparent:true,opacity:.30,
-      side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
-    this._beam=new THREE.Mesh(beamGeo,this._beamMat);this._beam.name='route-dest-beacon';this._beam.renderOrder=10;
+    const beamGeo=new THREE.CylinderGeometry(radius*.12,radius*.34,this.beaconHeight,20,1,true);
+    // depthTest:false so the pillar reads through intervening furniture, like a
+    // dropped map pin you can always see — the ground arrows stay depth-tested.
+    this._beamMat=new THREE.MeshBasicMaterial({color:BLUE,transparent:true,opacity:.40,
+      side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending});
+    this._beam=new THREE.Mesh(beamGeo,this._beamMat);this._beam.name='route-dest-beacon';this._beam.renderOrder=20;
     this._beam.position.set(end[0],end[1]+this.heightOffset+this.beaconHeight/2,end[2]);
     this.group.add(this._beam);
     this._disposables.push(beamGeo,this._beamMat);
