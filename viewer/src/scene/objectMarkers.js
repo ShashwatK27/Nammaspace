@@ -8,6 +8,8 @@ const RING_RADIUS = 0.35;
 const PULSE_SPEED = 2.5;
 const sphereGeo = new THREE.SphereGeometry(MARKER_RADIUS, 24, 16);
 const ringGeo = new THREE.RingGeometry(RING_RADIUS * 0.7, RING_RADIUS, 48);
+const SCREEN_CENTER = new THREE.Vector2(0, 0);
+const PICK_FALLBACK = 0.5; // half-extent for objects lacking an aabb/dimensions
 
 export class ObjectMarkers {
   /**
@@ -35,6 +37,19 @@ export class ObjectMarkers {
     this.group.add(this._ring);
     sceneRoot.add(this.group);
 
+    // Invisible pick volumes (full object footprints) used for look-at
+    // identification. Always present and pickable, independent of whether the
+    // visible markers are toggled on. material.visible=false keeps them
+    // unrendered while the meshes stay raycast-able.
+    this.pickGroup = new THREE.Group();
+    this.pickGroup.name = 'object-pick-volumes';
+    sceneRoot.add(this.pickGroup);
+    // DoubleSide so look-at still identifies an object when you are close to or
+    // inside its footprint (the ray would otherwise miss the outward faces).
+    this._pickMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+    this.pickMeshes = [];
+    this.lastLookAt = null;
+
     this._onClick = this._handleClick.bind(this);
     canvas.addEventListener('click', this._onClick);
     this._offSelect = on('object:select', ({ object }) => this._highlightMarker(object.id));
@@ -52,6 +67,10 @@ export class ObjectMarkers {
     }
     this.markerMap.clear();
     this.objectMap.clear();
+    // Rebuild pick volumes.
+    for (const mesh of this.pickMeshes) { this.pickGroup.remove(mesh); mesh.geometry.dispose(); }
+    this.pickMeshes = [];
+    this.lastLookAt = null;
     this.objects = [...objects];
     for (const obj of objects) {
       const material = new THREE.MeshBasicMaterial({
@@ -64,8 +83,52 @@ export class ObjectMarkers {
       this.group.add(marker);
       this.markerMap.set(obj.id, marker);
       this.objectMap.set(marker.uuid, obj);
+
+      // Pick volume: the object's real footprint when known, else a small cube.
+      const box = this._pickBox(obj);
+      const pick = new THREE.Mesh(new THREE.BoxGeometry(box.size[0], box.size[1], box.size[2]), this._pickMat);
+      pick.position.fromArray(box.center);
+      pick.name = `pick:${obj.id}`;
+      pick.userData.object = obj;
+      this.pickGroup.add(pick);
+      this.pickMeshes.push(pick);
     }
     if (!objects.length) this.group.visible = false;
+  }
+
+  _pickBox(obj) {
+    if (obj.aabb && Array.isArray(obj.aabb.min) && Array.isArray(obj.aabb.max)) {
+      const { min, max } = obj.aabb;
+      return {
+        center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
+        size: [Math.max(max[0] - min[0], 0.05), Math.max(max[1] - min[1], 0.05), Math.max(max[2] - min[2], 0.05)],
+      };
+    }
+    const d = obj.dimensions;
+    if (d && [d.w, d.h, d.d].every((v) => Number.isFinite(v) && v > 0)) {
+      return { center: [...obj.position], size: [d.w, d.h, d.d] };
+    }
+    return { center: [...obj.position], size: [PICK_FALLBACK * 2, PICK_FALLBACK * 2, PICK_FALLBACK * 2] };
+  }
+
+  /**
+   * Nearest object whose footprint the view centre points at, or null.
+   * Works regardless of marker visibility (uses the always-on pick volumes).
+   * @returns {{object:object, distance:number}|null}
+   */
+  objectAtScreenCenter(camera, maxDistance = Infinity) {
+    if (!this.pickMeshes.length) { this.lastLookAt = null; return null; }
+    this.raycaster.setFromCamera(SCREEN_CENTER, camera);
+    const hits = this.raycaster.intersectObjects(this.pickMeshes, false);
+    for (const hit of hits) {
+      const object = hit.object.userData.object;
+      if (object && hit.distance <= maxDistance) {
+        this.lastLookAt = { object, distance: hit.distance };
+        return this.lastLookAt;
+      }
+    }
+    this.lastLookAt = null;
+    return null;
   }
 
   setVisible(visible) { this.group.visible = Boolean(visible && this.markerMap.size); }
@@ -129,6 +192,8 @@ export class ObjectMarkers {
     this._offDeselect();
     this.setObjects([]);
     this.group.parent?.remove(this.group);
+    this.pickGroup.parent?.remove(this.pickGroup);
+    this._pickMat.dispose();
     this._ringMat.dispose();
   }
 }

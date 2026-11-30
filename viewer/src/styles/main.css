@@ -1076,3 +1076,45 @@ kbd {
 .mm-status-error { color:#fca5a5; }
 
 body:has(#inspector:not(.hidden)) #minimap { right:316px; }
+
+/* ================================================================
+   AR turn-by-turn navigation HUD
+   ================================================================ */
+#ar-nav-hud {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  z-index: 95; display: flex; align-items: center; gap: 14px;
+  padding: 10px 18px 10px 12px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(20,32,53,0.94), rgba(16,24,40,0.94));
+  border: 1px solid #2f4868;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.05);
+  backdrop-filter: blur(6px); pointer-events: none; animation: arnav-in 0.25s ease-out;
+}
+#ar-nav-hud[hidden] { display: none; }
+@keyframes arnav-in { from { opacity: 0; transform: translateX(-50%) translateY(-6px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+.arnav-arrow {
+  display: flex; align-items: center; justify-content: center;
+  width: 54px; height: 54px; border-radius: 12px; color: #4aa3ff;
+  background: radial-gradient(circle at 50% 42%, rgba(36,133,255,0.28), rgba(36,133,255,0.04));
+  transition: transform 0.18s cubic-bezier(.2,.8,.2,1);
+}
+.arnav-arrow.arrive { color: #46e59a; background: radial-gradient(circle at 50% 42%, rgba(70,229,154,0.3), rgba(70,229,154,0.04)); }
+.arnav-info { display: flex; flex-direction: column; line-height: 1.25; }
+.arnav-maneuver { font: 600 15px/1.2 system-ui, sans-serif; color: var(--c-text); letter-spacing: 0.2px; }
+.arnav-dist { font: 12px/1.2 var(--ff-mono); color: #8fb6e6; margin-top: 3px; }
+
+/* ================================================================
+   Look-at object identification HUD
+   ================================================================ */
+#lookat-hud {
+  position: fixed; top: calc(50% + 26px); left: 50%; transform: translateX(-50%);
+  z-index: 94; display: flex; align-items: baseline; gap: 8px;
+  padding: 6px 12px; border-radius: 9px; max-width: 60vw;
+  background: rgba(14,22,38,0.82); border: 1px solid #35507a;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4); pointer-events: none;
+  animation: lookat-in 0.14s ease-out;
+}
+#lookat-hud[hidden] { display: none; }
+@keyframes lookat-in { from { opacity: 0; } to { opacity: 1; } }
+.la-name { font: 600 13px/1.2 system-ui, sans-serif; color: #eaf2ff; white-space: nowrap; }
+.la-meta { font: 11px/1.2 var(--ff-mono); color: #7fa8dc; white-space: nowrap; }
+.la-hint { font: 10px/1.2 system-ui, sans-serif; color: #6c7f98; margin-left: 2px; }

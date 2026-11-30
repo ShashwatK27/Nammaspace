@@ -28,6 +28,8 @@ export class RouteRenderer {
     this.group=new THREE.Group();this.group.name='route-visualization';sceneRoot.add(this.group);
     this._activeRoute=null;this._disposables=[];this._clock=new THREE.Clock();
     this._destRing=null;this._destRingMat=null;this._destFill=null;this._destFillMat=null;
+    this._beam=null;this._beamMat=null;
+    this.beaconHeight=2.2;
   }
 
   renderRoute(route) {
@@ -90,11 +92,22 @@ export class RouteRenderer {
     this._destFill.position.copy(this._destRing.position);
     this.group.add(this._destFill,this._destRing);
     this._disposables.push(ringGeo,this._destRingMat,fillGeo,this._destFillMat);
+
+    // AR destination beacon: a translucent vertical beam so the target is
+    // visible over furniture and from across the room, like a dropped pin.
+    const beamGeo=new THREE.CylinderGeometry(radius*.16,radius*.30,this.beaconHeight,20,1,true);
+    this._beamMat=new THREE.MeshBasicMaterial({color:ICE_BLUE,transparent:true,opacity:.30,
+      side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending});
+    this._beam=new THREE.Mesh(beamGeo,this._beamMat);this._beam.name='route-dest-beacon';this._beam.renderOrder=10;
+    this._beam.position.set(end[0],end[1]+this.heightOffset+this.beaconHeight/2,end[2]);
+    this.group.add(this._beam);
+    this._disposables.push(beamGeo,this._beamMat);
     return true;
   }
 
   clearRoute() {
     this._activeRoute=null;this._destRing=null;this._destRingMat=null;this._destFill=null;this._destFillMat=null;
+    this._beam=null;this._beamMat=null;
     for(const resource of this._disposables){try{resource.dispose?.();}catch{}}
     this._disposables=[];this.group.clear();
   }
@@ -106,6 +119,7 @@ export class RouteRenderer {
     this._destRing.scale.set(pulse,1,pulse);
     this._destRingMat.opacity=.84+wave*.12;
     this._destFillMat.opacity=.16+wave*.04;
+    if(this._beam){this._beamMat.opacity=.22+(.5+wave*.5)*.22;this._beam.scale.set(pulse,1,pulse);}
   }
 
   getActiveRoute(){return this._activeRoute;}
