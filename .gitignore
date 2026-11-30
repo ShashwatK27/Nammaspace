@@ -50,6 +50,9 @@ docs/round1-findings.md
 viewer/shot*.mjs
 viewer/_shot*.mjs
 viewer/_sweep*.mjs
+viewer/_verify*.mjs
+viewer/_*.png
+viewer/_sweep/
 reconstruction/config/pipeline_lr.json
 reconstruction/config/pipeline_full.json
 

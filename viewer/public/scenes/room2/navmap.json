@@ -1,0 +1,60 @@
+{
+  "schema": "nammaspace/navmap@1",
+  "sceneId": "room2",
+  "sceneVersion": "room2-nav-v1",
+  "units": "m",
+  "coordinateSpace": "scene-root",
+  "source": {
+    "sceneId": "room2",
+    "units": "m",
+    "calibrationStatus": "calibrated",
+    "version": "room2-nav-v1",
+    "configurationKey": "{\"sceneId\":\"room2\",\"declaredId\":\"room2\",\"schema\":\"nammaspace/scene@3\",\"version\":\"room2-nav-v1\",\"units\":\"m\",\"declaredUnits\":\"m\",\"calibrationStatus\":\"calibrated\",\"calibration\":{\"status\":\"calibrated\",\"method\":\"estimated-scale\",\"scaleFactorApplied\":1,\"reference\":{\"note\":\"ESTIMATE, not a surveyed measurement: COLMAP/splat units adopted as the working metric frame (~0.3 m per unit) so navigation, collision and routing function for the demo. Distances are approximate.\",\"metersPerUnitEstimate\":0.3},\"date\":\"2026-11-30\"},\"transform\":{\"quaternion\":[0.8125,0,0.57915,0.066542]},\"bounds\":{\"min\":[-7.4134,-8.6371,-10.2577],\"max\":[13.8148,5.1277,5.6283]},\"geometry\":{\"splat\":\"splat/scene.ksplat\",\"mesh\":null}}",
+    "bounds": {
+      "min": [
+        -7.4134,
+        -8.6371,
+        -10.2577
+      ],
+      "max": [
+        13.8148,
+        5.1277,
+        5.6283
+      ]
+    }
+  },
+  "scaleVerified": true,
+  "origin": [
+    -7.4134,
+    -10.2577
+  ],
+  "rotation": 0,
+  "cellSize": 0.5,
+  "size": [
+    43,
+    32
+  ],
+  "floorY": -6.26,
+  "yRange": [
+    -6.26,
+    -0.96
+  ],
+  "playerRadius": 0.3,
+  "inflated": false,
+  "grid": "AgICAgICAgICAQEBAQEBAQEBAQIBAQICAgICAgEBAQEBAQEBAQECAgICAgICAgIBAgIBAQEBAQAAAQEAAAACAgICAgICAgICAQEBAQEBAQEBAgICAgICAgICAQICAQEBAgECAAAAAAAAAQICAgICAgICAgIBAQEBAgEBAQEBAgICAgICAgEBAQEBAgICAgIAAAAAAgEBAQICAgICAgICAQEBAQEBAQEBAQICAgICAgICAQEBAgICAgICAgAAAAICAQICAQICAgICAgEBAQEBAQEBAQICAgICAgICAgICAgICAgICAgICAAAAAAECAQEBAQICAgICAgEBAQEBAQEBAgICAgICAgICAgICAgICAgICAAAAAAABAQECAQEBAgICAgIBAQICAgEBAQICAQICAgICAgICAgICAgICAgAAAAABAQECAQIBAQICAgIBAQECAgEBAQECAQECAgICAgICAgICAgICAgIAAAAAAQEBAQEBAAICAgIBAQICAgIBAQEBAQECAgICAgICAgICAgICAgICAAAAAAEBAQEAAAAAAgIBAQICAgICAQIBAQEBAQICAgICAgICAgICAgICAgABAQAAAAAAAAAAAAABAQEBAgICAgIBAQEBAQECAgICAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAECAgIBAQEBAgEBAQEBAgICAgICAgICAgICAgAAAgAAAAAAAAAAAgIAAQEBAgIBAQECAQEBAQEBAQICAgICAgICAgICAgIAAgIAAAAAAAAAAAACAgEBAQEBAgEBAgEBAQECAQECAgICAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAECAgICAgIBAQEBAQEBAgICAgICAgICAgICAgAAAAIAAAAAAAAAAAACAAICAgICAgIBAQEBAQEBAQICAgICAgECAgICAgIAAAACAgAAAAACAgACAgACAgICAQEBAAEBAgEBAQECAgICAgIBAQICAgICAAAAAgICAAACAgICAgICAgIBAQABAQAAAQIBAQEBAgICAgIBAQEBAgIAAAAAAAICAgACAgAAAgAAAAEBAQAAAAAAAgECAgICAQICAgICAgEBAQICAAAAAAACAgIAAgAAAAAAAAABAAAAAAAAAAICAQEBAgECAgICAgIBAQECAgAAAAACAgICAAAAAAAAAAAAAAAAAAAAAAIBAQACAgICAgICAgICAgECAgICAgICAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgICAgICAgICAgECAQICAgICAgIAAQEBAQEBAAAAAAAAAAAAAAAAAgAAAAICAgICAgICAgIBAQECAgICAgICAAECAQEBAQAAAAAAAAAAAAAAAAIAAAECAgICAgICAgICAQEBAgICAgIAAAABAQEBAAAAAAAAAAAAAAAAAAACAgABAgICAgICAgICAgICAgICAgICAgAAAAECAQAAAAAAAAAAAAAAAAICAgAAAAECAgICAgICAgICAgICAgICAgICAAABAQAAAAAAAAAAAAAAAQEBAAAAAAEBAgICAgICAgICAgICAgICAgICAAAAAAEAAAAAAAAAAAAAAQEBAQEAAgICAgICAgICAgICAgICAgICAgICAgEAAAAAAAAAAAAAAAEBAQEBAQICAgICAgICAgICAgICAgICAgICAgICAQIBAAAAAAICAAAAAAEBAQEBAQICAgICAgICAgICAgICAgICAgICAgICAQECAgIAAAACAgABAAEBAQEBAgICAgICAgICAgICAgICAgICAgICAgICAQECAgICAgEBAgIBAQEBAgICAgICAgICAgICAgICAgI=",
+  "verification": {
+    "reviewer": "Shashwat",
+    "alignmentReference": "room2 splat point cloud, displayed scene-root frame (quaternion xyzw applied in splat viewer)",
+    "evidence": "Floor plane fit to lowest dense slab; obstacle band floor+1.0..floor+4.5 units; reachability flood-fill from spawn; disconnected islands and partial edge cells set unknown.",
+    "floorReviewed": true,
+    "clearanceReviewed": true,
+    "alignmentReviewed": true,
+    "floorY": -6.26,
+    "bodyHeight": 5.3,
+    "heightAboveFloor": 5,
+    "playerRadius": 0.3,
+    "approved": true,
+    "date": "2026-11-30T09:45:36.346Z",
+    "notes": "Occupancy extracted from the room2 splat point cloud (floor-plane fit; knee-to-head obstacle band) and reachability-filtered from the spawn. Scale is an estimate (see calibration)."
+  }
+}

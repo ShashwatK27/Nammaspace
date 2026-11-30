@@ -70,7 +70,7 @@ console.error = (...a) => { logErr('console', a.map(String).join(' ')); _cerr(..
 // ---------------------------------------------------------------------------
 // Scene selection (from URL query)
 // ---------------------------------------------------------------------------
-const _sceneId = new URLSearchParams(location.search).get('scene') || 'navigation-test-room';
+const _sceneId = new URLSearchParams(location.search).get('scene') || 'room2';
 const SCENE_URL = `/scenes/${_sceneId}/scene.json`;
 
 // ---------------------------------------------------------------------------
