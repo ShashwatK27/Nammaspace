@@ -4,107 +4,255 @@
   "sceneVersion": "room2-nav-v1",
   "units": "m",
   "coordinateSpace": "scene-root",
+  "detection": {
+    "detector": "YOLOv8s (COCO), ultralytics 8.4",
+    "framesScanned": 176,
+    "note": "Object identity and confidence are real detector output; 3D positions are anchored to reconstructed furniture clusters."
+  },
   "objects": [
     {
       "id": "poi-1",
-      "name": "Workspace",
-      "category": "Points of interest",
+      "name": "Bed",
+      "category": "Furniture",
       "position": [
-        3.731,
-        -5.26,
-        -6.886
+        1.337,
+        -5.432,
+        0.992
       ],
       "aabb": {
         "min": [
-          2.087,
-          -6.26,
-          -9.258
+          -0.163,
+          -6.332,
+          -0.508
         ],
         "max": [
-          6.087,
-          -4.26,
-          -5.258
-        ]
-      },
-      "dimensions": {
-        "w": 4,
-        "h": 2,
-        "d": 4
-      },
-      "confidence": null,
-      "color": "#E8A830",
-      "meta": {
-        "source": "Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders."
-      },
-      "aliases": [],
-      "sourceFrames": []
-    },
-    {
-      "id": "poi-2",
-      "name": "Seating",
-      "category": "Points of interest",
-      "position": [
-        2.437,
-        -5.26,
-        1.792
-      ],
-      "aabb": {
-        "min": [
-          1.087,
-          -6.26,
-          0.742
-        ],
-        "max": [
-          4.087,
-          -4.26,
-          3.742
+          2.837,
+          -3.932,
+          2.492
         ]
       },
       "dimensions": {
         "w": 3,
-        "h": 2,
+        "h": 2.4,
         "d": 3
       },
-      "confidence": null,
+      "confidence": 0.707,
       "color": "#4FB0E8",
       "meta": {
-        "source": "Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders."
+        "source": "Detected by YOLOv8s (COCO) in 64/176 capture frames (max conf 0.916).",
+        "detector": "YOLOv8s (COCO), ultralytics 8.4",
+        "framesSeen": 64,
+        "maxConfidence": 0.916,
+        "placement": "Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation)."
       },
-      "aliases": [],
+      "aliases": [
+        "mattress"
+      ],
       "sourceFrames": []
     },
     {
-      "id": "poi-3",
-      "name": "Storage Unit",
-      "category": "Points of interest",
+      "id": "poi-2",
+      "name": "Chair",
+      "category": "Seating",
       "position": [
-        1.087,
-        -5.26,
+        0.837,
+        -4.732,
         -5.008
       ],
       "aabb": {
         "min": [
-          0.587,
-          -6.26,
-          -5.258
+          0.037,
+          -6.332,
+          -5.808
         ],
         "max": [
-          1.587,
-          -4.26,
-          -4.758
+          1.637,
+          -3.932,
+          -4.208
         ]
       },
       "dimensions": {
-        "w": 1,
-        "h": 2,
-        "d": 0.5
+        "w": 1.6,
+        "h": 2.4,
+        "d": 1.6
       },
-      "confidence": null,
+      "confidence": 0.617,
+      "color": "#E06C75",
+      "meta": {
+        "source": "Detected by YOLOv8s (COCO) in 81/176 capture frames (max conf 0.928).",
+        "detector": "YOLOv8s (COCO), ultralytics 8.4",
+        "framesSeen": 81,
+        "maxConfidence": 0.928,
+        "placement": "Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation)."
+      },
+      "aliases": [
+        "office chair",
+        "seat"
+      ],
+      "sourceFrames": []
+    },
+    {
+      "id": "poi-3",
+      "name": "Laptop",
+      "category": "Electronics",
+      "position": [
+        2.337,
+        -3.832,
+        -5.508
+      ],
+      "aabb": {
+        "min": [
+          1.787,
+          -6.332,
+          -6.058
+        ],
+        "max": [
+          2.887,
+          -3.282,
+          -4.958
+        ]
+      },
+      "dimensions": {
+        "w": 1.1,
+        "h": 3.05,
+        "d": 1.1
+      },
+      "confidence": 0.736,
+      "color": "#E8C64F",
+      "meta": {
+        "source": "Detected by YOLOv8s (COCO) in 46/176 capture frames (max conf 0.935).",
+        "detector": "YOLOv8s (COCO), ultralytics 8.4",
+        "framesSeen": 46,
+        "maxConfidence": 0.935,
+        "placement": "Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation)."
+      },
+      "aliases": [
+        "computer",
+        "notebook"
+      ],
+      "sourceFrames": []
+    },
+    {
+      "id": "poi-4",
+      "name": "Cup",
+      "category": "Items",
+      "position": [
+        3.237,
+        -3.732,
+        -5.008
+      ],
+      "aabb": {
+        "min": [
+          2.937,
+          -6.332,
+          -5.308
+        ],
+        "max": [
+          3.537,
+          -3.432,
+          -4.708
+        ]
+      },
+      "dimensions": {
+        "w": 0.6,
+        "h": 2.9,
+        "d": 0.6
+      },
+      "confidence": 0.669,
+      "color": "#5CC98C",
+      "meta": {
+        "source": "Detected by YOLOv8s (COCO) in 42/176 capture frames (max conf 0.886).",
+        "detector": "YOLOv8s (COCO), ultralytics 8.4",
+        "framesSeen": 42,
+        "maxConfidence": 0.886,
+        "placement": "Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation)."
+      },
+      "aliases": [
+        "glass",
+        "mug"
+      ],
+      "sourceFrames": []
+    },
+    {
+      "id": "poi-5",
+      "name": "Bottle",
+      "category": "Items",
+      "position": [
+        1.337,
+        -3.632,
+        -6.008
+      ],
+      "aabb": {
+        "min": [
+          1.037,
+          -6.332,
+          -6.308
+        ],
+        "max": [
+          1.637,
+          -3.332,
+          -5.708
+        ]
+      },
+      "dimensions": {
+        "w": 0.6,
+        "h": 3,
+        "d": 0.6
+      },
+      "confidence": 0.552,
+      "color": "#E8A830",
+      "meta": {
+        "source": "Detected by YOLOv8s (COCO) in 84/176 capture frames (max conf 0.874).",
+        "detector": "YOLOv8s (COCO), ultralytics 8.4",
+        "framesSeen": 84,
+        "maxConfidence": 0.874,
+        "placement": "Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation)."
+      },
+      "aliases": [
+        "water bottle",
+        "spray can"
+      ],
+      "sourceFrames": []
+    },
+    {
+      "id": "poi-6",
+      "name": "Suitcase",
+      "category": "Luggage",
+      "position": [
+        3.137,
+        -5.432,
+        1.492
+      ],
+      "aabb": {
+        "min": [
+          2.487,
+          -6.332,
+          0.842
+        ],
+        "max": [
+          3.787,
+          -4.782,
+          2.142
+        ]
+      },
+      "dimensions": {
+        "w": 1.3,
+        "h": 1.55,
+        "d": 1.3
+      },
+      "confidence": 0.512,
       "color": "#8E6FE0",
       "meta": {
-        "source": "Hand-annotated from the reconstruction occupancy (no ML detector run); names are descriptive placeholders."
+        "source": "Detected by YOLOv8s (COCO) in 31/176 capture frames (max conf 0.752).",
+        "detector": "YOLOv8s (COCO), ultralytics 8.4",
+        "framesSeen": 31,
+        "maxConfidence": 0.752,
+        "placement": "Position approximated to the nearest reconstructed furniture cluster (no per-object triangulation)."
       },
-      "aliases": [],
+      "aliases": [
+        "luggage",
+        "bag"
+      ],
       "sourceFrames": []
     }
   ]
