@@ -1,0 +1,50 @@
+{
+  "id": "tworoom",
+  "name": "Two Rooms - reconstructed (IMG_0235, H200 dense)",
+  "description": "Dense 2-room smartphone reconstruction (COLMAP + splatfacto, 392k splats). Free-roam.",
+  "coordinateSystem": "y-up",
+  "units": "arbitrary (nerfstudio-normalized)",
+  "generatedFrom": {
+    "images": 758,
+    "points": 392140,
+    "upEstimation": "ply-axis z"
+  },
+  "transform": {
+    "quaternion": [
+      -0.707107,
+      0.0,
+      0.0,
+      0.707107
+    ]
+  },
+  "bounds": {
+    "min": [
+      -0.6615,
+      -0.6238,
+      -0.9657
+    ],
+    "max": [
+      0.6124,
+      0.433,
+      0.7827
+    ]
+  },
+  "spawn": {
+    "position": [
+      -0.0245,
+      -0.1483,
+      -0.0915
+    ],
+    "yaw": 0
+  },
+  "player": {
+    "eyeHeight": -0.1483,
+    "walkSpeed": 0.301,
+    "sprintMultiplier": 2.5,
+    "flyVertical": true
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat"
+  }
+}

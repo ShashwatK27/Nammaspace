@@ -12,6 +12,7 @@ import { on } from '../core/eventBus.js';
 // then free-roam-only reconstructions.
 const SCENES = [
   { id: 'room2', label: 'Room 2 — reconstructed · POI + navigation' },
+  { id: 'tworoom', label: 'Two Rooms — reconstructed (new) · free-roam' },
   { id: 'navigation-test-room', label: 'Navigation Demo (synthetic) — POI + pathfinding' },
   { id: 'multiroom', label: 'Multi-room Apartment — free-roam' },
   { id: 'livingroom', label: 'Living Room — 4K (free-roam)' },
