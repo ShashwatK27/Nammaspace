@@ -11,7 +11,9 @@ import { on } from '../core/eventBus.js';
 // Order: the real navigable reconstruction first, then the synthetic showcase,
 // then free-roam-only reconstructions.
 const SCENES = [
+  { id: 'platform', label: 'Platform — auditorium digital twin (1070 imgs)' },
   { id: 'room2', label: 'Room 2 — reconstructed · POI + navigation' },
+  { id: 'tworoom', label: 'Two Rooms — reconstructed (new) · free-roam' },
   { id: 'navigation-test-room', label: 'Navigation Demo (synthetic) — POI + pathfinding' },
   { id: 'multiroom', label: 'Multi-room Apartment — free-roam' },
   { id: 'livingroom', label: 'Living Room — 4K (free-roam)' },

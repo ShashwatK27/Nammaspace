@@ -118,6 +118,36 @@ def _cam_forward(img):
     return (R[2][0], R[2][1], R[2][2])
 
 
+def _gravity_up(images):
+    """Robust 'up' from the distribution of camera look directions.
+
+    Mean-camera-up is biased whenever the phone is held at a consistent tilt
+    (looking down at objects/floor), which cants the whole world and makes
+    free-roam feel wrong. Camera *forward* vectors, by contrast, sweep around
+    the room roughly in the horizontal plane as you pan; the axis they vary
+    *least* along is therefore the vertical. We take that axis (smallest
+    eigenvector of the forward-vector scatter matrix) and fix its sign with the
+    mean camera-up so it points to the ceiling, not the floor."""
+    fwd = [_cam_forward(im) for im in images]
+    # 3x3 scatter matrix C = sum f f^T
+    C = [[0.0] * 3 for _ in range(3)]
+    for f in fwd:
+        for i in range(3):
+            for j in range(3):
+                C[i][j] += f[i] * f[j]
+    # Smallest eigenvector of symmetric C = dominant eigenvector of (tI - C)
+    # via power iteration (t >= max eigenvalue keeps it positive-definite).
+    t = C[0][0] + C[1][1] + C[2][2] + 1.0
+    A = [[(t if i == j else 0.0) - C[i][j] for j in range(3)] for i in range(3)]
+    v = _normalize((0.3, 0.5, 0.81))
+    for _ in range(200):
+        v = _normalize(_apply(A, v))
+    mean_up = _mean([_cam_up(im) for im in images])
+    if _dot(v, mean_up) < 0:
+        v = (-v[0], -v[1], -v[2])
+    return v
+
+
 # ------------------------------ stats helpers ------------------------------ #
 def _percentile(sorted_vals, pct):
     if not sorted_vals:
@@ -152,6 +182,8 @@ def build_scene(model: Model, scene_cfg: dict) -> dict:
     if up == "auto":
         mean_up = _mean([_cam_up(im) for im in model.images.values()])
         M = _rotation_align(mean_up, (0, 1, 0))
+    elif up == "gravity":
+        M = _rotation_align(_gravity_up(list(model.images.values())), (0, 1, 0))
     elif up in _AXIS_MATRICES:
         M = _AXIS_MATRICES[up]
     else:

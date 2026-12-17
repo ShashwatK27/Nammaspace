@@ -1,0 +1,397 @@
+% NammaSpace — Technical Abstract (Techfest IIT Bombay, Round 2)
+% Compile: pdflatex technical-abstract.tex  (run twice for refs)
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ns}{HTML}{2485FF}
+\definecolor{nsdark}{HTML}{14325A}
+\definecolor{boxbg}{HTML}{EAF2FF}
+\hypersetup{colorlinks=true,linkcolor=ns,urlcolor=ns,citecolor=ns}
+
+\titleformat{\section}{\normalsize\bfseries\color{nsdark}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{0.9ex plus .2ex}{0.4ex}
+\titlespacing*{\subsection}{0pt}{0.7ex plus .2ex}{0.3ex}
+\setlist{nosep,leftmargin=1.3em,topsep=1pt}
+\renewcommand{\arraystretch}{1.08}
+\setlength{\parskip}{0.28em}
+\setlength{\parindent}{0pt}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\providecommand{\rupee}{\textsf{Rs}}
+
+\begin{document}
+
+%================= TITLE =================
+\begin{center}
+  {\Huge\bfseries\color{nsdark} NammaSpace}\\[0.35em]
+  {\large From an ordinary smartphone video to a free-roamable, photorealistic 3D digital twin in the browser}\\[0.7em]
+  {\small\itshape Techfest IIT Bombay --- Round 2 Technical Abstract}\\[0.3em]
+  {\small Live demo: \href{https://nammaspace.vercel.app}{\textbf{nammaspace.vercel.app}} \quad\textbar\quad
+   Source: \href{https://github.com/ShashwatK27/Nammaspace}{\textbf{github.com/ShashwatK27/Nammaspace}}}
+\end{center}
+
+\vspace{0.4em}
+% ===== TEAM DETAILS (mandatory: page 1 must start with these) =====
+% >>> FILL IN the Team ID and every member's real details before submitting. <<<
+\begin{center}\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}ll@{}}
+\textbf{Team ID:} TM-C53C5ABF664 & \qquad\textbf{Team Name:} CodeManiacs \\
+\end{tabular}
+
+\begin{tabular}{|p{4.6cm}|p{4.6cm}|p{4.6cm}|}
+\hline
+\textbf{Member name} & \textbf{College} & \textbf{Year \& Programme} \\
+\hline
+Shashwat & IIIT Nagpur & B.Tech CSE (Batch 2028) \\\hline
+Vaidehi Turkar & IIIT Nagpur & B.Tech CSE (Batch 2028) \\\hline
+Amartya Jha & IIIT Nagpur & B.Tech CSE (Batch 2028) \\\hline
+Suhani Amnerkar & IIIT Nagpur & B.Tech CSE (Batch 2028) \\\hline
+\end{tabular}
+\end{center}
+\renewcommand{\arraystretch}{1.08}
+
+\vspace{0.3em}
+\begin{center}
+\colorbox{boxbg}{\parbox{0.96\linewidth}{\small
+\textbf{Abstract.} NammaSpace is an end-to-end spatial engine that converts a casual smartphone
+walkthrough of an indoor space into a \textbf{photorealistic, interactive 3D digital twin that runs
+in any desktop browser with zero install}. A reproducible capture-to-browser pipeline
+(smartphone video $\rightarrow$ Structure-from-Motion $\rightarrow$ 3D Gaussian Splatting
+$\rightarrow$ WebGL viewer) is joined by a single \emph{scene-bundle} contract, on top of which we
+build a product layer: obstacle-aware first-person navigation with turn-by-turn guidance,
+privacy-preserving object identification, spatial search, and a live minimap. The entire system
+runs on a consumer 4\,GB-VRAM laptop (or the free Kaggle GPU) at \textbf{zero marginal cost}. This
+abstract documents the architecture, the capture standard, measured reconstruction results, the
+navigation and object layers, compute cost, open-source credits, and an honest account of the
+current limitations --- most notably that the polished deliverable is a single room.
+}}
+\end{center}
+
+\vspace{0.2em}
+
+%================= 1. PROBLEM =================
+\section{Problem \& Motivation}
+Indoor spaces --- homes, shops, clinics, campuses --- are still overwhelmingly documented with
+flat photos and 2D floor plans. Producing a \emph{navigable} 3D model normally demands LiDAR
+scanners, photogrammetry rigs, or hours of manual CAD modelling, none of which an ordinary user
+can do with the device already in their pocket. The result is that ``digital twins'' of everyday
+interiors remain rare and expensive.
+
+\textbf{NammaSpace closes that gap.} The only input is a short handheld smartphone video; the
+only output a user needs is a URL. Behind that URL is a full reconstruction of the space that the
+visitor can walk through in first person, with the realism of the original photographs preserved
+by 3D Gaussian Splatting (3DGS). Crucially, we do not stop at a passive flythrough: we treat the
+reconstruction as a \emph{queryable spatial database}. A visitor can ask ``take me to the chair,''
+see a collision-free route drawn across the real floor, read what objects are in the room, and
+orient themselves on a minimap --- the difference between a 3D \emph{photo} and a usable
+\emph{spatial engine}. Target applications include real-estate and rental previews, remote
+facility inspection, accessibility route-planning, and indoor wayfinding.
+
+Our Round 2 contributions are:
+\begin{enumerate}
+\item A reproducible \textbf{capture-to-browser pipeline} with two interchangeable reconstruction
+  backends behind one scene contract, documented by a measured capture SOP.
+\item A \textbf{zero-install WebGL viewer} that renders Gaussian splats at interactive frame rates
+  on commodity laptops.
+\item An \textbf{obstacle-aware navigation layer} (occupancy grid, reachability, A$^\star$ routing,
+  swept-circle collision, and an augmented-reality turn-by-turn HUD) derived directly from the
+  reconstructed geometry.
+\item A \textbf{privacy-preserving object layer} (local-only detection) that makes the space
+  searchable and every object routable.
+\end{enumerate}
+
+%================= 2. ARCHITECTURE =================
+\section{System Architecture}
+NammaSpace is deliberately split into four decoupled stages joined by a single interface --- the
+\textbf{scene bundle} (\code{scene.json} describing the scene, plus one geometry asset). Because
+the viewer only ever reads this contract, reconstruction backends are completely interchangeable:
+a scene produced by Gaussian splatting and one produced by a feed-forward network load through the
+exact same frontend.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.75cm, font=\small,
+  stage/.style={draw=ns,fill=boxbg,rounded corners=3pt,thick,align=center,
+                minimum height=1.05cm,text width=2.5cm,inner sep=3pt},
+  arr/.style={-{Stealth[length=2.2mm]},ns,thick}]
+  \node[stage] (a) {\textbf{Capture}\\ smartphone video (SOP)};
+  \node[stage,right=of a] (b) {\textbf{Reconstruct}\\ COLMAP SfM + 3DGS \textit{or} VGGT};
+  \node[stage,right=of b] (c) {\textbf{Scene bundle}\\ \code{scene.json} + \code{.ksplat}/\code{.glb}};
+  \node[stage,right=of c] (d) {\textbf{WebGL viewer}\\ Three.js, $\sim$60 FPS};
+  \node[stage,right=of d] (e) {\textbf{Free-roam}\\ walk + navigate + search};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}
+\caption{The four-stage pipeline. The \emph{scene bundle} is the single contract between
+reconstruction and presentation, so backends are swappable.}
+\end{figure}
+
+The scene contract carries camera poses, scene bounds, the up-axis and coordinate system,
+calibration status, and --- when reviewed --- the navigation map and object catalogue. One safety
+rule is baked in and enforced in code: \textbf{navigation for a real scene stays disabled until its
+calibration, floor/obstacle map, player clearance, and object annotations have been explicitly
+reviewed}. Unknown space is treated as blocked, never guessed; draft annotations alone never
+enable navigation. This prevents the system from ever confidently routing a user through a wall it
+was not sure about.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{img/fig_room.png}
+\caption{The shipped single-room twin (``Room 2'') rendered live in the browser from a
+\textasciitilde3-minute handheld 4K video. Photographic detail --- cluttered desk, cabling,
+fabric, specular bottles --- is preserved by 3D Gaussian Splatting at $\sim$60\,FPS.}
+\end{figure}
+
+%================= 3. CAPTURE =================
+\section{Capture Standard (SOP)}
+Gaussian-splat quality is decided at capture time, so we wrote and validated a Standard Operating
+Procedure (\code{docs/capture-sop.md}) that a non-expert can follow. Its core rules: lock manual
+exposure and white balance for the whole session; keep shutter $\ge 1/125$\,s to avoid motion
+blur; use a small aperture (f/8--f/11) for deep depth of field; shoot 4K; keep
+\textbf{70--80\% overlap} between viewpoints; \emph{walk, don't pan}; cover the room at three
+elevations; and mitigate textureless walls with extra oblique angles. These rules are independently
+corroborated by the two organiser-shared guides (PlayCanvas, \emph{Taking Photos for Gaussian
+Splatting}; Magnopus, \emph{Lessons from the Allee Willis House}) and, more importantly, by our own
+controlled measurements:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{6.6cm} p{8.4cm}@{}}
+\toprule
+\textbf{Capture condition} & \textbf{Reconstruction result} \\
+\midrule
+WhatsApp-shared, 848$\times$478, fast motion & 132/225 frames registered, \textbf{3 fragmented models}, 4.4k points --- unusable \\
+\textbf{SOP capture:} 4K, 3\,min, slow, looped & \textbf{351/351 registered, 1 clean model, 111k points} --- complete room \\
+Multi-room walk, sequential-only matching & 620/659 registered but \textbf{6 fragmented models} (doorways broke the chain) \\
+Same walk \textbf{+ vocab-tree loop closure} & \textbf{579/667 frames in ONE connected model} \\
+\bottomrule
+\end{tabular}
+\caption{Same spaces, identical pipeline --- only the capture/matching strategy changed. Following
+the SOP turns an unusable scan into a clean model; enabling COLMAP loop closure reconnects a
+multi-room walk into a single scene.}
+\end{table}
+
+%================= 4. RECONSTRUCTION =================
+\section{Reconstruction Backends}
+Depth and stitching for real interiors is hard, so the pipeline supports two engines that both
+emit the same scene bundle:
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{2.1cm} p{4.5cm} p{3.0cm} p{4.4cm}@{}}
+\toprule
+\textbf{Backend} & \textbf{Method} & \textbf{Input} & \textbf{Output / runtime} \\
+\midrule
+Photorealistic & COLMAP SfM + 3D Gaussian Splatting (trained with Brush) & SOP-guided capture &
+Gaussian splat \code{.ply}$\rightarrow$\code{.ksplat}; COLMAP $\sim$16\,min + training $\sim$15\,min \\
+Feed-forward & VGGT (single forward pass, no SfM) & casual / unposed video &
+posed coloured point cloud \code{.glb}; seconds \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \textbf{photorealistic path} runs COLMAP Structure-from-Motion (SIFT feature extraction,
+sequential + vocabulary-tree matching for loop closure, incremental mapping and bundle
+adjustment) to recover camera poses and a sparse point cloud, then trains a 3D Gaussian-Splatting
+model with \textbf{Brush} (a WebGPU trainer that needs no CUDA compilation and fits a 4\,GB GPU).
+The trained \code{.ply} is compressed to a web-native \code{.ksplat} for streaming. The
+\textbf{feed-forward path} (VGGT) skips SfM entirely, producing a posed coloured point cloud in a
+single network pass --- useful when speed or arbitrary, low-overlap footage matters more than
+maximum fidelity. Both paths preserve poses, bounds and coordinate system, so navigation works
+identically downstream.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{5.4cm} p{9.6cm}@{}}
+\toprule
+\textbf{Stage} & \textbf{Measured result (RTX 2050, 4\,GB VRAM laptop)} \\
+\midrule
+Capture & 4K, $\sim$3\,min handheld video \\
+Frame extraction & ffmpeg, fixed sample rate, 1080p downscale, blur/duplicate filter \\
+COLMAP SfM & \textbf{351/351 frames registered}, 1 model, \textbf{111k sparse points} ($\sim$16\,min) \\
+3DGS training & $\sim$\textbf{295k splats} @ 1400\,px (Brush, VRAM-capped) \\
+Web compression & 70\,MB \code{.ply} $\rightarrow$ \textbf{7.1\,MB \code{.ksplat}} ($\sim$10$\times$) \\
+Viewer & \textbf{$\sim$60\,FPS}, $\sim$7\,MB initial load \\
+\bottomrule
+\end{tabular}
+\caption{End-to-end measured performance for the shipped single-room twin on a mid-range laptop.}
+\end{table}
+
+%================= 5. VIEWER + NAV =================
+\section{Interactive Viewer \& Navigation}
+The viewer is built on \textbf{Three.js + WebGL2}, deployed on Vercel with COOP/COEP headers for
+the cross-origin isolation that WebGPU/splat rendering needs. Gaussian splats are rendered via
+\code{@mkkellogg/gaussian-splats-3d} with CPU-side sorting for broad ANGLE/D3D11 compatibility, so
+the twin runs on ordinary integrated and laptop GPUs. First-person controls provide
+velocity-smoothed \textbf{WASD} movement with mouse-look, an \textbf{elevation/fly} mode
+(\code{F}; \code{E}/Space up, \code{Q}/Ctrl down) to clear tight pinch-points in cramped rooms,
+and \textbf{Shift} to sprint. Elevation always re-grounds the player and re-enables collision on
+descent, so it can never be used to clip through geometry.
+
+\textbf{Obstacle-aware navigation} is computed directly from the reconstructed point cloud, not
+hand-authored:
+\begin{itemize}
+\item \textbf{Occupancy grid.} The floor is divided into cells; each cell is classified by the
+  vertical extent of the splat points above it --- a large height span marks an obstacle (wall,
+  furniture), a flat span with enough support marks free floor. A reachability flood-fill then
+  keeps only floor actually connected to the walkable area, and a denoising pass removes haze
+  artefacts.
+\item \textbf{Routing.} Paths are found with A$^\star$/Dijkstra over the walkable grid, using a
+  \textbf{swept-circle collision} test at the player's radius so that even long per-frame steps
+  cannot tunnel through thin walls; the raw path is then simplified to clean straight runs. A
+  \textbf{start-snap} step lets the player request a route even when standing just inside the
+  clearance margin (walk collision is slightly more permissive than the router), by beginning the
+  route from the nearest genuinely walkable cell --- but never from inside a wall, preserving
+  correctness.
+\item \textbf{Guidance UI.} The active route is shown as floor direction chevrons plus a pulsing
+  destination marker and a tall, see-through \textbf{beacon pillar} that is visible across the room
+  at standing eye height. An \textbf{augmented-reality turn-by-turn HUD} gives live instructions
+  (``Turn left in 1\,m'', ``1.8\,m to destination'', ``Arriving''). A crosshair \textbf{look-at}
+  read-out names whatever the player is facing, and a \textbf{minimap} shows the player, heading,
+  walkable map and active route.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\linewidth]{img/fig_nav.png}
+\caption{Navigation in action. Left: the searchable object catalogue grouped by category. Centre:
+the AR turn-by-turn HUD and the see-through destination beacon pillar. Right: the selected object's
+full provenance --- detector, frame evidence, confidence, and an explicit note that its 3D position
+is cluster-anchored, not triangulated.}
+\end{figure}
+
+%================= 6. OBJECTS =================
+\section{Object Layer (privacy-preserving)}
+To make the space searchable we identify its contents automatically. A pretrained \textbf{YOLOv8
+(COCO)} detector is run \textbf{entirely on the local machine} over the capture frames --- the
+user's room imagery never leaves their computer, which is a deliberate privacy decision. Detections
+are aggregated across all frames (per-class frame counts and confidence scores, with the
+operator/reflection class excluded) and then anchored to the reconstructed furniture clusters,
+yielding a categorised, searchable catalogue (e.g.\ \emph{Bed, Chair, Laptop, Cup, Bottle,
+Suitcase}) with real confidence values and search aliases. Each catalogue entry is routable:
+selecting it draws a collision-free path to the object and raises the destination beacon. We are
+explicit in the UI and data that \textbf{object identities and confidences are real detections,
+while their 3D placement is approximated to the nearest reconstructed cluster} (no per-object
+multi-view triangulation this round). The minimap renders this same derived occupancy grid --- free
+floor versus blocked cells extracted from the splat cloud --- so the map the user reads is literally
+the one the router plans over.
+
+%================= 7. METRIC =================
+\section{Metric Scale --- Honest Status}\label{sec:scale}
+COLMAP reconstructs geometry only \emph{up to an unknown global scale}. The correct fix --- which
+our SOP specifies --- is to place \textbf{ArUco markers} (or, as a weaker fallback, a ruler/A4
+sheet) in frame to fix origin, orientation and true metres. \textbf{For the shipped scene we did
+not capture a metric reference}, so distances currently use an \emph{estimated} scale
+($\sim$0.3\,m per reconstruction unit) and are labelled as an estimate rather than presented as a
+survey. Converting to true metres requires only one measured real-world distance (for example a
+desk width or bed length); the system then rescales the entire scene uniformly, which provably
+preserves all navigation connectivity. We chose to flag this openly rather than present fabricated
+precision.
+
+%================= 8. COST =================
+\section{Compute Cost \& Reproducibility}
+The pipeline is intentionally built for \textbf{consumer hardware with no paid services}. Our
+reference machine is a mid-range laptop: NVIDIA RTX~2050 (4\,GB VRAM), Ryzen~5~7535HS (6c/12t),
+15\,GB RAM, Windows~11. The GPU does the COLMAP SIFT extraction/matching and the Brush training;
+the COLMAP mapper (incremental SfM + bundle adjustment) is a CPU/RAM-bound Ceres solve, which is
+why high CPU with idle GPU during mapping is expected rather than a fault. 4\,GB-safe settings cap
+training resolution and splat count, and cap bundle-adjustment threads/iterations to keep the
+system-RAM peak within budget.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.6cm} p{3.4cm} p{8.0cm}@{}}
+\toprule
+\textbf{Path} & \textbf{Cost} & \textbf{When used} \\
+\midrule
+Local (this laptop) & \textbf{\rupee 0 / \$0} (electricity only) & Default; full pipeline runs offline \\
+Kaggle (free tier) & \textbf{\rupee 0 / \$0} (free T4 GPU, $\sim$30\,h/week) & Fallback / heavier scenes \\
+\bottomrule
+\end{tabular}
+\caption{Two ways to run, both free. There is no paid cloud, no proprietary SaaS, and no
+per-reconstruction API fee.}
+\end{table}
+
+%================= 9. CREDITS =================
+\section{Open-Source Credits \& Licenses}
+All third-party components are used unmodified under their own licenses. The \textbf{core
+commercial-safe path} (capture $\rightarrow$ COLMAP $\rightarrow$ Brush $\rightarrow$ viewer) uses
+only permissive BSD/Apache/MIT licenses. Our own pipeline glue (orchestration, COLMAP-model
+reader, scene-bundle builder) is original code with no third-party runtime dependency.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{4.6cm} p{3.2cm} p{7.4cm}@{}}
+\toprule
+\textbf{Component} & \textbf{License} & \textbf{Use in NammaSpace} \\
+\midrule
+COLMAP 4.2.0 & BSD-3-Clause & Structure-from-Motion (poses + sparse cloud) \\
+ffmpeg & LGPL/GPL-2.1+ & Frame extraction from the video \\
+Brush & Apache-2.0 & 3D Gaussian-Splatting trainer (WebGPU) \\
+3D Gaussian Splatting & algorithm ref. & Method, trained via Brush (above) \\
+three.js & MIT & WebGL scene graph + first-person controls \\
+@mkkellogg/gaussian-splats-3d & MIT & In-browser splat renderer + \code{.ksplat} \\
+Vite & MIT & Viewer build / dev server \\
+Playwright & Apache-2.0 & Headless smoke tests (dev only) \\
+VGGT & research (see repo) & Optional feed-forward backend \\
+Ultralytics YOLOv8 & AGPL-3.0 & Offline object detection (identity only) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\textbf{License note.} The two non-permissive components are optional and swappable. VGGT is an
+experimental alternative backend (not the shipped path), and YOLOv8 (AGPL-3.0) is run purely as an
+\emph{offline analysis tool} that never ships inside the served web app --- a commercial
+deployment would substitute an Ultralytics commercial license or a permissively-licensed detector.
+
+%================= 10. LIMITATIONS =================
+\section{Limitations \& Future Work}\label{sec:limits}
+We state the current limits plainly:
+\begin{itemize}
+\item \textbf{Single room, not multi-room (this round).} The shipped, polished, navigable twin is a
+  single room. Our COLMAP stage \emph{does} reconnect a multi-room walkthrough into one model via
+  loop closure (579/667 frames, one connected model), but the subsequent 3DGS training of the full
+  apartment was interrupted by memory pressure on the 4\,GB-VRAM / 15\,GB-RAM machine, producing a
+  hazy, floaty splat that is not presentation-quality. A clean multi-room twin needs only an
+  uninterrupted training run (free more RAM, or use the free Kaggle GPU) --- the pipeline, SOP and
+  loop closure already support it; only the final training pass remains.
+\item \textbf{Metric scale is estimated, not surveyed} (\S\ref{sec:scale}); resolved by one
+  measured distance or an ArUco capture.
+\item \textbf{Object positions are cluster-anchored, not triangulated.} Identities and confidences
+  are real; 3D placement snaps to the nearest reconstructed furniture cluster rather than
+  per-object multi-view triangulation.
+\item \textbf{Navigation is gated} to reviewed, calibrated scenes by design; other real scenes
+  remain explore-only until reviewed.
+\end{itemize}
+\textbf{Future work:} uninterrupted multi-room / multi-floor training; ArUco-based true metric
+calibration; per-object triangulation for exact placement; a cinematic auto-tour mode for demos;
+and mobile/touch controls.
+
+%================= CONCLUSION =================
+\section*{Conclusion}
+NammaSpace turns a single smartphone video into a photorealistic digital twin that anyone can walk
+through in a browser, with obstacle-aware navigation, object search and a minimap layered on top
+--- all on free, consumer-grade compute. The single-room result is complete and polished, and the
+path to multi-room is understood and gated only by one final training run. Throughout, we have
+prioritised a truthful, reproducible system over inflated claims.
+
+\begin{center}\small\vspace{0.3em}
+\href{https://nammaspace.vercel.app}{\textbf{nammaspace.vercel.app}} \quad\textbar\quad
+\href{https://github.com/ShashwatK27/Nammaspace}{\textbf{github.com/ShashwatK27/Nammaspace}}
+\end{center}
+
+\end{document}
