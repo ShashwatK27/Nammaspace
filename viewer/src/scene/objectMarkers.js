@@ -30,7 +30,7 @@ export class ObjectMarkers {
     this.objectMap = new Map();
 
     this._ringMat = new THREE.MeshBasicMaterial({
-      color: 0x3B82F6, transparent: true, opacity: 0.7,
+      color: 0xB9694E, transparent: true, opacity: 0.85,
       side: THREE.DoubleSide, depthTest: true,
     });
     this._ring = new THREE.Mesh(ringGeo, this._ringMat);

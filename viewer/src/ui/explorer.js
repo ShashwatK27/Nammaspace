@@ -1,4 +1,4 @@
-/** Scene-specific searchable object explorer; starts collapsed. */
+/** Scene-specific searchable object explorer; flat list with uniform bullet points in Porcelain Studio style. */
 import { select, deselect, getSelected } from '../core/selectionManager.js';
 import { on, emit } from '../core/eventBus.js';
 
@@ -29,20 +29,31 @@ export function filterExplorerObjects(objects, filter = 'active', query = '') {
     !q || (o.name && o.name.toLowerCase().includes(q))
     || (o.category && o.category.toLowerCase().includes(q))
     || (o.id && o.id.toLowerCase().includes(q))
-    || o.aliases?.some(alias=>alias.toLowerCase().includes(q))
+    || o.aliases?.some(alias => alias.toLowerCase().includes(q))
   );
 }
 
 export function createExplorer() {
   _panel = document.createElement('aside');
   _panel.id = 'explorer';
+  _open = false;
   _panel.classList.add('closed');
+
   _panel.innerHTML = `
     <div class="exp-header">
       <div class="exp-title-row">
-        <h2 class="exp-title">Objects</h2>
-        <button class="exp-close-btn" id="exp-close" title="Close panel" aria-label="Close object explorer">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <div class="exp-title-group">
+          <svg class="exp-header-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3L3 8l9 5 9-5-9-5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M3 12.5l9 5 9-5M3 17l9 5 9-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <h2 class="exp-title">Objects</h2>
+            <p class="exp-subtitle">Explore, inspect and manage objects</p>
+          </div>
+        </div>
+        <button class="exp-close-btn" id="exp-close" title="Collapse Objects panel" aria-label="Collapse object explorer">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5M14 3L9 8l5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
       <div class="exp-search-wrap">
@@ -51,10 +62,12 @@ export function createExplorer() {
       </div>
       <div class="exp-filter-tabs" id="exp-filter-tabs">
         <button type="button" class="exp-filter-btn active" id="exp-filter-active" data-filter="active">
-          Active <span class="exp-filter-count" id="exp-count-active">0</span>
+          <span>Active</span>
+          <span class="exp-filter-count" id="exp-count-active">0</span>
         </button>
         <button type="button" class="exp-filter-btn" id="exp-filter-rejected" data-filter="rejected">
-          Rejected <span class="exp-filter-count" id="exp-count-rejected">0</span>
+          <span>Rejected</span>
+          <span class="exp-filter-count" id="exp-count-rejected">0</span>
         </button>
       </div>
     </div>
@@ -156,7 +169,7 @@ function _render(query) {
 
   if (_isMock) {
     const label = document.createElement('p');
-    label.className = 'exp-empty';
+    label.className = 'exp-mock-note';
     label.textContent = 'Development sample objects — not real detections';
     _listContainer.appendChild(label);
   }
@@ -179,56 +192,55 @@ function _render(query) {
     return;
   }
 
-  const categories = [...new Set(results.map((o) => o.category))].sort();
-  for (const category of categories) {
-    const group = document.createElement('div');
-    group.className = 'exp-category';
-    const heading = document.createElement('div');
-    heading.className = 'exp-cat-label';
-    heading.textContent = category;
-    group.appendChild(heading);
-    for (const obj of results.filter((o) => o.category === category)) {
-      const button = document.createElement('button');
-      button.className = 'exp-item';
-      button.dataset.id = obj.id;
-      if (getSelected()?.id === obj.id) button.classList.add('active');
-      const dot = document.createElement('span');
-      dot.className = 'exp-item-dot';
-      dot.style.background = obj.color;
-      const name = document.createElement('span');
-      name.className = 'exp-item-name';
-      name.textContent = obj.name;
-      button.append(dot, name);
+  const list = document.createElement('div');
+  list.className = 'exp-items-flat';
 
-      // Show review status indicator
-      if (obj._reviewStatus === 'approved') {
-        const badge = document.createElement('span');
-        badge.className = 'exp-item-badge exp-badge-approved';
-        badge.textContent = '✓';
-        badge.title = 'Approved';
-        button.appendChild(badge);
-      } else if (obj._reviewStatus === 'rejected') {
-        const badge = document.createElement('span');
-        badge.className = 'exp-item-badge exp-badge-rejected';
-        badge.textContent = '✗';
-        badge.title = 'Rejected';
-        button.appendChild(badge);
-      } else if (obj._hasCorrections) {
-        const badge = document.createElement('span');
-        badge.className = 'exp-item-badge exp-badge-edited';
-        badge.textContent = '•';
-        badge.title = 'Edited';
-        button.appendChild(badge);
-      }
+  for (const obj of results) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'exp-item';
+    button.dataset.id = obj.id;
+    if (getSelected()?.id === obj.id) button.classList.add('active');
 
-      button.addEventListener('click', () => {
-        if (getSelected()?.id === obj.id) deselect();
-        else select(obj);
-      });
-      group.appendChild(button);
+    const dot = document.createElement('span');
+    dot.className = 'exp-item-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const name = document.createElement('span');
+    name.className = 'exp-item-name';
+    name.textContent = obj.name;
+
+    button.append(dot, name);
+
+    // Show review status indicator
+    if (obj._reviewStatus === 'approved') {
+      const badge = document.createElement('span');
+      badge.className = 'exp-item-badge exp-badge-approved';
+      badge.textContent = '✓';
+      badge.title = 'Approved';
+      button.appendChild(badge);
+    } else if (obj._reviewStatus === 'rejected') {
+      const badge = document.createElement('span');
+      badge.className = 'exp-item-badge exp-badge-rejected';
+      badge.textContent = '✗';
+      badge.title = 'Rejected';
+      button.appendChild(badge);
+    } else if (obj._hasCorrections) {
+      const badge = document.createElement('span');
+      badge.className = 'exp-item-badge exp-badge-edited';
+      badge.textContent = '•';
+      badge.title = 'Edited';
+      button.appendChild(badge);
     }
-    _listContainer.appendChild(group);
+
+    button.addEventListener('click', () => {
+      if (getSelected()?.id === obj.id) deselect();
+      else select(obj);
+    });
+    list.appendChild(button);
   }
+
+  _listContainer.appendChild(list);
 }
 
 function _highlightRow(activeId) {

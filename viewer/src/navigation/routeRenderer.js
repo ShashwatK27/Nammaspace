@@ -1,10 +1,10 @@
-/** Floor-level direction chevrons and a blue destination circle, in scene-root coordinates. */
+/** Floor-level direction chevrons and a Terracotta destination circle, in scene-root coordinates. */
 import * as THREE from 'three';
 import { addArrivalMarker } from './arrivalMarker.js';
 import { isValidWaypoints } from './navigationAdapter.js';
 
-const BLUE=0x2485ff;
-const ICE_BLUE=0xc9e8ff;
+const BLUE=0xB9694E;      // Terracotta
+const ICE_BLUE=0xF1E9DD;  // Warm Canvas highlight
 const UP=new THREE.Vector3(0,1,0);
 const positive=(value,fallback)=>Number.isFinite(value)&&value>0 ? value : fallback;
 
