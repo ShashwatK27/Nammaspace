@@ -31,7 +31,7 @@ export function createLookAtHud() {
     const o = look.object;
     if (o.id !== currentId) { currentId = o.id; nameEl.textContent = o.name || o.id; }
     const dist = Number.isFinite(look.distance)
-      ? (units === 'm' ? `${look.distance.toFixed(1)} m` : `${look.distance.toFixed(1)}`)
+      ? (units === 'm' ? `${look.distance.toFixed(1)} m` : `${look.distance.toFixed(2)} scene units`)
       : '';
     const cat = o.category && o.category !== 'Detected Objects' ? o.category : null;
     metaEl.textContent = [cat, dist].filter(Boolean).join(' · ');

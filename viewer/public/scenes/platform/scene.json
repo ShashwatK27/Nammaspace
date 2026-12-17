@@ -4,9 +4,9 @@
   "description": "Reconstructed from smartphone video (COLMAP + splatfacto, single clean capture).",
   "schema": "nammaspace/scene@3",
   "coordinateSystem": "y-up",
-  "units": "m",
-  "metricScale": 1,
-  "sceneVersion": "platform-v2",
+  "units": "arbitrary",
+  "metricScale": null,
+  "sceneVersion": "platform-walk-v7",
   "generatedFrom": {
     "images": 318,
     "points": 608481,
@@ -34,25 +34,26 @@
   },
   "spawn": {
     "position": [
-      0.0499,
-      -0.0087,
-      0.0055
+      0.065,
+      -0.007,
+      0.108
     ],
-    "yaw": -3.00952
+    "yaw": 0.35
   },
   "player": {
-    "walkSpeed": 0.4586,
-    "sprintMultiplier": 2.5,
-    "flyVertical": true,
-    "radius": 0.044,
-    "eyeHeight": -0.0087,
-    "heightAboveFloor": 2.1116
+    "walkSpeed": 0.14,
+    "sprintMultiplier": 1.7,
+    "flyVertical": false,
+    "radius": 0.006,
+    "eyeHeight": -0.007,
+    "heightAboveFloor": 0.16
   },
   "navigation": {
-    "maxApproachDistance": 4,
-    "arrivalRadius": 2,
-    "objectBoundsConvention": "center-dimensions",
-    "routeLift": 0.06
+    "preview": true,
+    "maxApproachDistance": 0.08,
+    "arrivalRadius": 0.024,
+    "routeLift": 0.009,
+    "objectBoundsConvention": "center-dimensions"
   },
   "render": {
     "sphericalHarmonicsDegree": 0
@@ -60,15 +61,15 @@
   "assets": {
     "mesh": null,
     "splat": "splat/scene.ksplat",
-    "objects": null,
-    "navmap": null
+    "objects": "objects.json",
+    "navmap": "navmap.json"
   },
   "calibration": {
     "status": "uncalibrated",
     "method": null,
     "scaleFactorApplied": null,
     "reference": {
-      "note": "COLMAP/splatfacto units, up-to-scale; working metric frame for demo."
+      "note": "Unscaled COLMAP reconstruction. Preview only."
     },
     "date": null
   }

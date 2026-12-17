@@ -37,6 +37,8 @@ import { ObjectMarkers } from './scene/objectMarkers.js';
 import { CameraAnimator } from './scene/cameraAnimator.js';
 
 // Navigation
+import { isPlatformPreview } from './bundle/sceneContract.js';
+import { platformDisplay } from './navigation/platformDisplay.js';
 import { RouteRenderer } from './navigation/routeRenderer.js';
 import {
   setRouteProvider, clearCurrentRoute, setStartPositionProvider, getActiveRoute, completeCurrentRoute,
@@ -128,6 +130,11 @@ async function init() {
   scene.add(root);
   sceneRootRef = root;
   sceneConfigRef = config;
+  const preview = isPlatformPreview(_sceneId,config);
+  if (preview) {
+    camera.near = .003;
+    camera.updateProjectionMatrix();
+  }
 
   const sceneName = config.name ?? config.id ?? 'Scene';
   updateNavScene(sceneName);
@@ -139,12 +146,12 @@ async function init() {
   scene.add(controls.object);
 
   // AR heads-up displays: turn-by-turn navigation + look-at object identity.
-  navHud = createNavHud();
+  navHud = createNavHud(preview ? .05 : 1);
   lookAtHud = createLookAtHud();
 
   // Object markers share the visual scene root's local coordinates. All real
   // scenes require an explicitly configured assets.objects catalogue.
-  objectMarkers = new ObjectMarkers(root, camera, renderer.domElement, []);
+  objectMarkers = new ObjectMarkers(root, camera, renderer.domElement, [], preview ? .06 : 1);
   cameraAnimator = new CameraAnimator(camera, { controls, sceneRoot: root });
 
   const objectCatalogue = await loadSceneObjects({ sceneId: _sceneId, config, sceneUrl: SCENE_URL });
@@ -160,7 +167,7 @@ async function init() {
   // -----------------------------------------------------------------------
   // Route Renderer & Navigation Setup
   // -----------------------------------------------------------------------
-  routeRenderer = new RouteRenderer(root, camera, { heightOffset: config.navigation?.routeLift ?? 0.03 });
+  routeRenderer = new RouteRenderer(root, camera, { ...(preview ? platformDisplay : {}), heightOffset: config.navigation?.routeLift ?? 0.03 });
   setStartPositionProvider(() => {
     const worldPos = camera.getWorldPosition(new THREE.Vector3());
     return root.worldToLocal(worldPos).toArray();
@@ -181,6 +188,7 @@ async function init() {
     ? 'SYNTHETIC WORKFLOW TEST · invented geometry, calibration and objects'
     : config.syntheticNavigationFixture === true
     ? 'SYNTHETIC TEST ROOM · scene units · select Test Desk, then Navigate'
+    : preview && navigationConnection.ready ? navigationConnection.message
     : navigationConnection.ready ? 'Ground navigation ready' : 'Explore mode · no reviewed navigation map';
   const baseNotice = notice.textContent;
   document.body.appendChild(notice);
@@ -189,6 +197,18 @@ async function init() {
     arrivalPopup.hide({immediate:true});
     notice.textContent = `${baseNotice} · Click the scene to walk · Esc for cursor`;
     updateNavStatus('Route active',true);
+    // Selecting a rear seat faces the seat through the seating block.
+    // Start the walk looking along the aisle instead.
+    if (preview && !isWalkMode()) {
+      const next = route.waypoints.slice(1).find(([x,,z]) =>
+        Math.hypot(x-route.waypoints[0][0], z-route.waypoints[0][2]) > .001);
+      if (next) {
+        const target = root.localToWorld(new THREE.Vector3(...next));
+        target.y = camera.position.y;
+        camera.lookAt(target);
+        camera.rotateX(-.37);
+      }
+    }
     routeRenderer?.renderRoute(route);
   });
   on('navigation:route-cleared', () => {
@@ -255,7 +275,7 @@ async function init() {
     if (event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey) return;
     // While locked (walk mode) a click inspects whatever the crosshair is on.
     if (document.pointerLockElement === renderer.domElement) {
-      const look = objectMarkers?.lastLookAt;
+      const look = objectMarkers?.objectAtScreenCenter(camera);
       if (look?.object) { select(look.object); return; }
     }
     requestWalk();

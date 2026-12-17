@@ -120,19 +120,25 @@ export class FirstPersonControls {
    * spirals outward to the first clear cell; falls back to spawn (always clear).
    */
   _nearestGroundedPoint(from) {
-    const grounded = new THREE.Vector3(from.x, this.eyeHeight, from.z);
+    const grounded = new THREE.Vector3(from.x, this.groundEyeAt(from), from.z);
     const checker = this._collisionChecker;
     if (!checker?.canOccupy || checker.canOccupy(grounded)) return grounded;
     const probe = new THREE.Vector3();
-    for (let r = 0.25; r <= 5; r += 0.25) {
+    const step = this.surfaceEye ? .005 : .25;
+    for (let r = step; r <= (this.surfaceEye ? 1 : 5); r += step) {
       for (let a = 0; a < 16; a++) {
         const ang = (a / 16) * Math.PI * 2;
         probe.set(from.x + Math.cos(ang) * r, this.eyeHeight, from.z + Math.sin(ang) * r);
+        probe.y = this.groundEyeAt(probe);
         if (checker.canOccupy(probe)) return probe.clone();
       }
     }
     const s = this.spawn.position;
-    return new THREE.Vector3(s[0], this.eyeHeight, s[2]);
+    return new THREE.Vector3().fromArray(s);
+  }
+
+  groundEyeAt(point) {
+    return this.surfaceEye?.(point) ?? this.eyeHeight;
   }
 
   _setKey(code, isDown, event) {
@@ -164,11 +170,34 @@ export class FirstPersonControls {
       this._velocity.set(0, 0, 0);
       return false;
     }
+    if (this.surfaceEye) candidate.y = this.groundEyeAt(candidate);
     this.camera.position.copy(candidate);
     // PointerLockControls yaw is the camera's Y rotation; pitch resets to level.
     this.camera.rotation.set(0, this.spawn.yaw ?? 0, 0, 'YXZ');
     this._velocity.set(0, 0, 0);
     return true;
+  }
+
+  // A blocked diagonal may still have a safe component along the object.
+  // Check the full swept segment again, including when sprinting.
+  _slideAlongGrid(candidate) {
+    if (!Number.isFinite(this.slideYaw)) return false;
+    const c=Math.cos(this.slideYaw), s=Math.sin(this.slideYaw);
+    const from=this.camera.position;
+    const delta=candidate.clone().sub(from);
+    const axes=[new THREE.Vector3(c,0,-s),new THREE.Vector3(s,0,c)];
+    for (const axis of axes) axis.multiplyScalar(delta.dot(axis));
+    axes.sort((a,b)=>b.lengthSq()-a.lengthSq());
+    for (const move of axes) {
+      if (move.lengthSq()<1e-14) continue;
+      const next=from.clone().add(move);
+      next.y=this.groundEyeAt(next);
+      if (!this._collisionChecker(from,next)) continue;
+      from.copy(next);
+      this._velocity.projectOnVector(move);
+      return true;
+    }
+    return false;
   }
 
   update(dt) {
@@ -202,17 +231,12 @@ export class FirstPersonControls {
 
     const candidatePos = this.camera.position.clone().addScaledVector(this._velocity, dt);
 
-    // Constraints: hold eye height when grounded; clamp inside padded bounds.
-    // While flying, eyeHeight is the FLOOR of the vertical range — you rise to
-    // clear obstacles, never sink below walk height — so pressing down bottoms
-    // out at the floor and (below) re-grounds.
-    if (!canFly) {
-      candidatePos.y = this.eyeHeight;
-    } else {
-      candidatePos.y = THREE.MathUtils.clamp(candidatePos.y, this.eyeHeight, this.max.y);
-    }
+    // Resolve horizontal bounds first. Both walking and flight must respect
+    // the surface under the candidate, even when moving uphill while descending.
     candidatePos.x = THREE.MathUtils.clamp(candidatePos.x, this.min.x, this.max.x);
     candidatePos.z = THREE.MathUtils.clamp(candidatePos.z, this.min.z, this.max.z);
+    const minimumY = this.groundEyeAt(candidatePos);
+    candidatePos.y = canFly ? THREE.MathUtils.clamp(candidatePos.y, minimumY, this.max.y) : minimumY;
 
     // Collision hook applies only while grounded. In elevation mode the player
     // is flying over the furniture/walls that the flat occupancy grid marks as
@@ -221,7 +245,7 @@ export class FirstPersonControls {
       const allowed = this._collisionChecker(this.camera.position, candidatePos);
       if (allowed) {
         this.camera.position.copy(candidatePos);
-      } else {
+      } else if (!this._slideAlongGrid(candidatePos)) {
         this._velocity.set(0, 0, 0);
       }
     } else {
@@ -230,7 +254,7 @@ export class FirstPersonControls {
 
     // Auto-ground: descending back to floor height re-enables walking/collision,
     // so you never need to remember to toggle Fly off to get collision back.
-    if (this.elevationMode && this.keys.down && this.camera.position.y <= this.eyeHeight + 1e-3) {
+    if (this.elevationMode && this.keys.down && this.camera.position.y <= this.groundEyeAt(this.camera.position) + 1e-3) {
       this.setElevation(false);
     }
   }

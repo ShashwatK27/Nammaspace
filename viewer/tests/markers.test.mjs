@@ -44,3 +44,39 @@ test('camera focus transforms local object coordinates into world space', () => 
   animator.dispose();
   delete globalThis.document;
 });
+
+test('auditorium dots, selected rings and crosshair hits stay in the fitted volumes',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {normalizeObjectCatalogue}=await import('../src/data/sceneObjects.js');
+  const {platformDisplay}=await import('../src/navigation/platformDisplay.js');
+  const load=async file=>JSON.parse(await readFile(new URL('../public/scenes/platform/'+file,import.meta.url),'utf8'));
+  const objects=normalizeObjectCatalogue(await load('objects.json'));
+  const map=await load('navmap.json');
+  const camera=new THREE.PerspectiveCamera(70,1,.003,10);
+  const root=new THREE.Group();
+  const layer=new ObjectMarkers(root,camera,canvas,objects,.06);
+  layer.setVisible(true);
+  const aim=target=>{
+    camera.lookAt(target);
+    return layer.objectAtScreenCenter(camera)?.object.id;
+  };
+  for(const obj of objects){
+    const [x,,z]=map.landmarks[obj.id].goal;
+    camera.position.set(x,platformDisplay.floor(x,z)+.16,z);
+    const centre=new THREE.Vector3(...obj.position);
+    assert.equal(aim(centre),obj.id,obj.name);
+    const dot=layer.markerMap.get(obj.id);
+    const bound=Math.min(obj.dimensions.w,obj.dimensions.h,obj.dimensions.d)/2;
+    assert.ok(dot.position.equals(centre));
+    select(obj);
+    layer.update();
+    assert.ok(layer._ring.position.equals(centre));
+    assert.ok(dot.scale.x*dot.geometry.parameters.radius<=bound);
+    assert.ok(layer._ring.userData.baseScale*1.12*layer._ring.geometry.parameters.outerRadius<=bound);
+    deselect();
+  }
+  const at=(u,v)=>new THREE.Vector3(Math.cos(.35)*u+Math.sin(.35)*v,0,-Math.sin(.35)*u+Math.cos(.35)*v);
+  camera.position.copy(at(.312,-.413));
+  assert.equal(aim(at(.312,-.584)),undefined,'wall beside side door must stay unlabelled');
+  layer.dispose();
+});

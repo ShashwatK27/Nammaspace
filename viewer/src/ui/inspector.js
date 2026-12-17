@@ -326,7 +326,7 @@ function _showDetails(obj) {
     navStatus.id = 'ins-nav-status';
     if (hasActiveRouteToThis) {
       navStatus.className = 'ins-nav-status ins-nav-status-success';
-      const distInfo = currentRoute.distance != null ? ` · ${currentRoute.distance} ${currentRoute.units || 'units'}` : '';
+      const distInfo = currentRoute.distance != null ? ` · ${currentRoute.distance.toFixed(2)} ${currentRoute.units || 'units'}` : '';
       navStatus.textContent = `Route active (${currentRoute.waypoints?.length || 0} waypoints${distInfo})`;
     }
     navBlock.appendChild(navStatus);
@@ -347,7 +347,7 @@ function _showDetails(obj) {
 
       if (result.status === RouteStatus.SUCCESS) {
         navStatus.className = 'ins-nav-status ins-nav-status-success';
-        const distInfo = result.distance != null ? ` · ${result.distance} ${result.units || 'units'}` : '';
+        const distInfo = result.distance != null ? ` · ${result.distance.toFixed(2)} ${result.units || 'units'}` : '';
         navStatus.textContent = `Route plotted (${result.waypoints.length} waypoints${distInfo})`;
         clearNavBtn.style.display = 'inline-flex';
       } else if (result.status === RouteStatus.UNREACHABLE) {

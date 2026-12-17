@@ -9,12 +9,12 @@ import { on } from '../core/eventBus.js';
 
 // Known scenes offered in the top-bar switcher. Each loads via ?scene=<id>.
 const SCENES = [
-  { id: 'platform', label: 'Platform — auditorium digital twin' },
-  { id: 'room2', label: 'Room 2' },
-  { id: 'tworoom', label: 'Two Rooms' },
-  { id: 'navigation-test-room', label: 'Navigation Demo (synthetic)' },
-  { id: 'multiroom', label: 'Multi-room Apartment' },
-  { id: 'livingroom', label: 'Living Room (4K)' },
+  { id: 'platform', label: 'Platform — auditorium digital twin · finals preview' },
+  { id: 'room2', label: 'Room 2 — reconstructed · POI + navigation' },
+  { id: 'tworoom', label: 'Two Rooms — reconstructed · free-roam' },
+  { id: 'navigation-test-room', label: 'Navigation Demo (synthetic) — POI + pathfinding' },
+  { id: 'multiroom', label: 'Multi-room Apartment — free-roam' },
+  { id: 'livingroom', label: 'Living Room — 4K (free-roam)' },
 ];
 const DEFAULT_SCENE = 'room2';
 

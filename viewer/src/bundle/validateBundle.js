@@ -1,4 +1,4 @@
-import { assertMetricScene, assertMapBinding, assertObjectBinding, sceneVersion } from './sceneContract.js';
+import { isPlatformPreview, assertPreviewBinding, assertMetricScene, assertMapBinding, assertObjectBinding, sceneVersion } from './sceneContract.js';
 import { normalizeObjectCatalogue } from '../data/sceneObjects.js';
 import { objectBounds, objectObstacles } from '../data/objectGeometry.js';
 import { NavigationEngine } from '../navigation/navigationCore.js';
@@ -33,10 +33,13 @@ export function validateBundleData({sceneId, scene, map=null, catalogue=null}) {
     } catch(e) { errors.push(e.message); objects=[]; }
   } else warnings.push('No object catalogue; object search/navigation awaits detections or manual annotations');
   try {
-    assertMetricScene(scene);
+    const preview=isPlatformPreview(sceneId,scene);
+    if (preview) warnings.push('Unreviewed auditorium preview in scene units only');
+    else assertMetricScene(scene);
     if (!map) throw new Error('Reviewed navigation map not supplied');
-    assertMapBinding(sceneId,scene,map);
-    engine=new NavigationEngine(map,{extraObstacles:objectObstacles(objects,map,scene.navigation?.objectBoundsConvention)});
+    if (preview) assertPreviewBinding(sceneId,scene,map);
+    else assertMapBinding(sceneId,scene,map);
+    engine=new NavigationEngine(map,{allowSceneUnits:preview,allowPlatformPreview:preview,extraObstacles:objectObstacles(objects,map,scene.navigation?.objectBoundsConvention)});
     if (!engine.canOccupy(scene.spawn.position)) throw new Error('Spawn lacks clearance, including object footprints');
     for (const object of objects) {
       const bounds=objectBounds(object,scene.navigation?.objectBoundsConvention);

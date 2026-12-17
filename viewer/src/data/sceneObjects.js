@@ -71,7 +71,7 @@ export function normalizeObjectCatalogue(payload) {
     }
     const aliases = Array.isArray(item.aliases) ? [...new Set(item.aliases.filter(v=>typeof v==='string' && v.trim()))] : [];
     const sourceFrames = Array.isArray(item.sourceFrames) ? item.sourceFrames.filter(v=>typeof v==='string' || Number.isInteger(v)) : [];
-    result.push({ id, name, position, dimensions, ...(aabb ? {aabb} : {}), aliases, sourceFrames, category: typeof item.category === 'string'
+    result.push({ id, name, position, dimensions, ...(Number.isFinite(item.pickYaw)?{pickYaw:item.pickYaw}:{}), ...(aabb ? {aabb} : {}), aliases, sourceFrames, category: typeof item.category === 'string'
       && item.category.trim() ? item.category : 'Detected Objects', confidence, color, meta });
   }
   return result;
