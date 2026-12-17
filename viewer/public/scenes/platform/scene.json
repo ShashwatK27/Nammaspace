@@ -1,0 +1,75 @@
+{
+  "id": "platform",
+  "name": "Platform \u2014 Auditorium Digital Twin",
+  "description": "Reconstructed from smartphone video (COLMAP + splatfacto, single clean capture).",
+  "schema": "nammaspace/scene@3",
+  "coordinateSystem": "y-up",
+  "units": "m",
+  "metricScale": 1,
+  "sceneVersion": "platform-v2",
+  "generatedFrom": {
+    "images": 318,
+    "points": 608481,
+    "upEstimation": "gravity"
+  },
+  "transform": {
+    "quaternion": [
+      -0.701403,
+      0.0,
+      0.002548,
+      0.71276
+    ]
+  },
+  "bounds": {
+    "min": [
+      -0.969,
+      -2.1203,
+      -0.6841
+    ],
+    "max": [
+      1.0835,
+      0.5305,
+      0.8065
+    ]
+  },
+  "spawn": {
+    "position": [
+      0.0499,
+      -0.0087,
+      0.0055
+    ],
+    "yaw": -3.00952
+  },
+  "player": {
+    "walkSpeed": 0.4586,
+    "sprintMultiplier": 2.5,
+    "flyVertical": true,
+    "radius": 0.044,
+    "eyeHeight": -0.0087,
+    "heightAboveFloor": 2.1116
+  },
+  "navigation": {
+    "maxApproachDistance": 4,
+    "arrivalRadius": 2,
+    "objectBoundsConvention": "center-dimensions",
+    "routeLift": 0.06
+  },
+  "render": {
+    "sphericalHarmonicsDegree": 0
+  },
+  "assets": {
+    "mesh": null,
+    "splat": "splat/scene.ksplat",
+    "objects": null,
+    "navmap": null
+  },
+  "calibration": {
+    "status": "uncalibrated",
+    "method": null,
+    "scaleFactorApplied": null,
+    "reference": {
+      "note": "COLMAP/splatfacto units, up-to-scale; working metric frame for demo."
+    },
+    "date": null
+  }
+}
