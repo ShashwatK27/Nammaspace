@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { platformDisplay } from './platformDisplay.js';
 import { routeHasArrived } from './routeArrival.js';
-import { objectBounds as objectNavigationBounds } from '../data/objectGeometry.js';
-import { assertMapBinding, versionedAsset } from '../bundle/sceneContract.js';
+import { tracedGoal, objectBounds as objectNavigationBounds } from '../data/objectGeometry.js';
+import { isPlatformPreview, assertPreviewBinding, assertMapBinding, versionedAsset } from '../bundle/sceneContract.js';
 import { createNavigationService } from './navigationService.js';
 import { createViewerNavigationProvider, toViewerMap } from './viewerNavigationBridge.js';
 import { setRouteProvider, clearCurrentRoute } from './navigationAdapter.js';
@@ -12,7 +13,8 @@ export { objectBounds as objectNavigationBounds } from '../data/objectGeometry.j
 /** Connect the existing viewer without treating missing maps as free space. */
 export async function connectNavigation({ sceneId, config, sceneUrl, root, controls, getObjects, getOriginal, objectCatalogueError = null, geometryError = null }) {
   const synthetic = sceneId === 'navigation-test-room' && config.id === sceneId && config.syntheticNavigationFixture === true;
-  const options = { allowSynthetic: synthetic, allowSceneUnits: true };
+  const preview = isPlatformPreview(sceneId, config);
+  const options = { allowPlatformPreview: preview, allowSynthetic: synthetic, allowSceneUnits: true };
   const service = createNavigationService(options);
   let map = null;
   const local = point => root.worldToLocal(point.clone());
@@ -36,7 +38,9 @@ export async function connectNavigation({ sceneId, config, sceneUrl, root, contr
     // hiding a marker must not silently open a passage through an obstacle.
     const extraObstacles = [];
     for (const current of getObjects()) for (const object of [current, getOriginal(current.id)]) {
-      const bounds = objectNavigationBounds(object, convention)?.aabb;
+      const footprint = objectNavigationBounds(object, convention);
+      if (tracedGoal(map,footprint)) continue;
+      const bounds = footprint?.aabb;
       if (bounds && bounds.max[1] >= map.yRange[0] && bounds.min[1] <= map.yRange[1]) {
         extraObstacles.push([bounds.min[0], bounds.min[2], bounds.max[0], bounds.max[2]]);
       }
@@ -61,14 +65,16 @@ export async function connectNavigation({ sceneId, config, sceneUrl, root, contr
   }
   try {
     setRouteProvider(null); setMapData(null, sceneId);
+    controls.slideYaw = null;
+    controls.surfaceEye = null;
     controls.setCollisionChecker(null);
     if (geometryError) throw new Error('Reconstruction geometry failed to load');
     // Schema @3 makes calibration.status authoritative. metricScale is never applied here.
-    // Only the isolated synthetic test scene may navigate in arbitrary scene units.
-    if (!synthetic && config.calibration?.status !== 'calibrated') {
+    // Keep the opt-in, unscaled auditorium preview separate from calibrated scenes.
+    if (!synthetic && !preview && config.calibration?.status !== 'calibrated') {
       return { ready: false, message: 'Explore only — metric calibration pending', refreshObjects() {} };
     }
-    if (!synthetic && config.units !== 'm') {
+    if (!synthetic && !preview && config.units !== 'm') {
       throw new Error('Calibrated scene coordinates must already be exported in metres');
     }
     if (!synthetic && !config.assets?.splat && !config.assets?.mesh) throw new Error('Reconstructed geometry unavailable');
@@ -80,8 +86,9 @@ export async function connectNavigation({ sceneId, config, sceneUrl, root, contr
     if (!response.ok) throw new Error(`Navigation map HTTP ${response.status}`);
     map = await response.json();
     if (map.sceneId !== sceneId || map.coordinateSpace !== 'scene-root') throw new Error('Navigation map scene/frame mismatch');
-    if (!synthetic && map.units !== 'm') throw new Error('Real navigation maps must use the exported metre coordinates directly');
-    if (!synthetic) assertMapBinding(sceneId, config, map);
+    if (!synthetic && !preview && map.units !== 'm') throw new Error('Real navigation maps must use the exported metre coordinates directly');
+    if (preview) assertPreviewBinding(sceneId,config,map);
+    else if (!synthetic) assertMapBinding(sceneId, config, map);
     root.updateWorldMatrix(true, false);
     const q = root.getWorldQuaternion(new THREE.Quaternion());
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
@@ -95,17 +102,36 @@ export async function connectNavigation({ sceneId, config, sceneUrl, root, contr
     refreshObjects();
     if (!worldCheck.canOccupy(controls.camera.position)) throw new Error('Spawn lacks navigation clearance');
     controls.eyeHeight = root.localToWorld(new THREE.Vector3(0, map.floorY + height, 0)).y;
-    controls.camera.position.y = controls.eyeHeight;
-    controls.spawn.position[1] = controls.eyeHeight;
+    if (preview) {
+      const axis = new THREE.Vector3(Math.cos(map.rotation),0,-Math.sin(map.rotation)).applyQuaternion(q);
+      controls.slideYaw = Math.atan2(-axis.z,axis.x);
+      controls.surfaceEye = world => {
+        const p = local(world);
+        p.y = platformDisplay.floor(p.x,p.z) + height;
+        return root.localToWorld(p).y;
+      };
+    }
+    controls.camera.position.y = controls.surfaceEye?.(controls.camera.position) ?? controls.eyeHeight;
+    // Preserve the manifest's baseline spawn. Reset samples its local surface.
+    if (!preview) controls.spawn.position[1] = controls.eyeHeight;
+    // The route engine works on a plane. Remove only the local floor offset
+    // so airborne cameras still fail the arrival height check.
+    const arrivalPoint = world => {
+      const p = local(world);
+      if (preview) p.y += map.floorY - platformDisplay.floor(p.x,p.z);
+      return p.toArray();
+    };
     controls.flyVertical = false;
     controls.setCollisionChecker(worldCheck);
     setRouteProvider(provider);
-    return { ready: true, message: synthetic ? 'Synthetic navigation test' : 'Navigation ready', refreshObjects,
+    return { ready: true, message: preview ? 'Auditorium preview · scene units' : synthetic ? 'Synthetic navigation test' : 'Navigation ready', refreshObjects,
       canWalk: () => worldCheck.canOccupy(controls.camera.position),
-      hasArrived: (route,worldPosition,walking=false,previousWorldPosition=null) => routeHasArrived({sceneId,route,map,position:local(worldPosition).toArray(),heightAboveFloor:height,walking,arrivalRadius,checker:check,previousPosition:previousWorldPosition ? local(previousWorldPosition).toArray() : null}),
+      hasArrived: (route,worldPosition,walking=false,previousWorldPosition=null) => !controls.elevationMode && routeHasArrived({sceneId,route,map,position:arrivalPoint(worldPosition),heightAboveFloor:height,walking,arrivalRadius,checker:check,previousPosition:previousWorldPosition ? arrivalPoint(previousWorldPosition) : null}),
       service, provider };
   } catch (error) {
     map = null; service.unregisterMap(sceneId); setRouteProvider(null); setMapData(null, sceneId);
+    controls.slideYaw = null;
+    controls.surfaceEye = null;
     controls.setCollisionChecker(null);
     return { ready: false, message: `Explore only — ${error.message}`, refreshObjects() {} };
   }

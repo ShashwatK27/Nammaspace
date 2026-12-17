@@ -128,3 +128,137 @@ test('a late older request cannot replace a newer route', async () => {
   resolveOld({ status:'success', waypoints:[[0,0,0],[1,0,0]] }); await old;
   assert.equal(getActiveRoute().destinationId, 'new');
 });
+
+test('final auditorium routes, collision, display, arrival and stale preview rejection',async()=>{
+  const {RouteRenderer}=await import('../src/navigation/routeRenderer.js');
+  const {platformDisplay}=await import('../src/navigation/platformDisplay.js');
+  const {completeCurrentRoute}=await import('../src/navigation/navigationAdapter.js');
+  const {normalizeObjectCatalogue}=await import('../src/data/sceneObjects.js');
+  const load=async file=>JSON.parse(await readFile(new URL('../public/scenes/platform/'+file,import.meta.url),'utf8'));
+  const sceneConfig=await load('scene.json'), mapData=await load('navmap.json');
+  const mutableObjects=normalizeObjectCatalogue(await load('objects.json'));
+  const start=sceneConfig.spawn.position, args={sceneId:'platform',sceneConfig,mapData,mutableObjects,spawn:start};
+  const {connection,controls,root}=await setup(args);
+  assert.ok(connection.ready,connection.message);
+  assert.equal(getMapState().hasMapData,true);
+  assert.equal(mutableObjects.length,28);
+  const point=(u,v)=>new THREE.Vector3(Math.cos(.35)*u+Math.sin(.35)*v,start[1],-Math.sin(.35)*u+Math.cos(.35)*v);
+  const left=point(-.51,-.45),right=point(-.51,.36);
+  assert.ok(controls.checker.canOccupy(left)&&controls.checker.canOccupy(right));
+  assert.equal(controls.checker(left,right),false);
+  assert.ok(controls.checker(point(-.55,-.45),point(-.55,.36)));
+  assert.ok(controls.checker(point(-.135,-.45),point(-.135,.36)));
+  // Travel close along the front display and behind the wedge speakers.
+  assert.ok(controls.checker(point(.042,-.15),point(.042,.02)));
+  assert.equal(controls.checker(point(.03,-.05),point(.114,-.05)),false);
+  assert.ok(controls.checker(point(.205,-.22),point(.205,.19)));
+  assert.equal(controls.checker(point(.17,-.2),point(.17,-.085)),false);
+  assert.ok(controls.checker(point(.515,-.21),point(.515,.1)));
+  assert.equal(controls.checker(point(.51,0),point(.675,0)),false);
+  assert.ok(controls.checker(point(.30,-.052),point(.45,-.052)));
+  for (const obj of mutableObjects.filter(o=>o.category==='Audio & video' || o.id==='riser')){
+    assert.equal(controls.checker.canOccupy(new THREE.Vector3(...obj.position)),false,obj.name);
+  }
+  assert.ok(controls.checker.canOccupy(point(-.72,.36)));
+  assert.equal(controls.checker.canOccupy(point(-.72,0)),false);
+  for (const item of mutableObjects.filter(o=>o.category==='Fire equipment' || o.category==='Doors')) {
+    assert.equal(controls.checker.canOccupy(new THREE.Vector3(...item.position)),false,item.name);
+  }
+  const {FirstPersonControls}=await import('../src/firstPersonControls.js');
+  const oldDocument=globalThis.document;
+  let walker;
+  try {
+    globalThis.document=new EventTarget();
+    walker=new FirstPersonControls(new THREE.PerspectiveCamera(),null,sceneConfig);
+  } finally { globalThis.document=oldDocument; }
+  walker.surfaceEye=controls.surfaceEye;
+  walker.slideYaw=controls.slideYaw;
+  walker.setCollisionChecker(controls.checker);
+  const eye=walker.camera.position;
+  const base=point(.065,-.412), upper=point(.26,-.412);
+  assert.ok(controls.checker(base,upper));
+  assert.equal(controls.checker(point(.035,.1),point(.27,.1)),false);
+  eye.copy(point(.042,-.07));
+  assert.ok(walker._slideAlongGrid(point(.06,-.05)));
+  assert.ok(eye.distanceTo(point(.042,-.05).setY(eye.y))<1e-7);
+  eye.copy(base);
+  eye.y=walker.groundEyeAt(eye);
+  const low=eye.y;
+  walker.camera.lookAt(upper.clone().setY(low));
+  walker.keys.forward=true;
+  for(let i=0;i<85;i++){
+    const previous=eye.y;
+    walker.update(1/60);
+    assert.ok(eye.y>=previous-1e-7 && eye.y-previous<.004);
+  }
+  assert.ok(eye.y-low>.044);
+  assert.ok(eye.distanceTo(upper.clone().setY(eye.y))<.02);
+  walker.setElevation(true);
+  walker.keys={down:true};
+  eye.y+=.025;
+  for(let i=0;i<35;i++){
+    walker.update(1/60);
+    assert.ok(eye.y>=walker.groundEyeAt(eye)-1e-8);
+  }
+  assert.equal(walker.elevationMode,false);
+  assert.ok(eye.y-low>.044);
+  walker.keys={back:true};
+  for(let i=0;i<85;i++) walker.update(1/60);
+  assert.ok(Math.abs(eye.y-low)<1e-6);
+  assert.ok(walker.reset());
+  assert.equal(eye.y,walker.groundEyeAt(eye));
+  // Check all six panels, including long steps whose endpoints are clear.
+  for(const [v,centres] of [[-.42,[.377,.501,.589]],[.32,[.376,.476,.589]]]){
+    for(const u of centres){
+      const a=point(u-.034,v), b=point(u+.034,v);
+      assert.ok(controls.checker.canOccupy(a)&&controls.checker.canOccupy(b));
+      assert.equal(controls.checker.canOccupy(point(u,v)),false);
+      assert.equal(controls.checker(a,b),false);
+      assert.equal(controls.checker(b,a),false);
+    }
+    assert.equal(controls.checker(point(.30,v),point(.66,v)),false);
+  }
+  // Enter and reverse out of both gaps on each wing with Walk enabled.
+  for(const [u,v] of [[.435,-.46],[.55,-.46],[.43,.35],[.535,.35]]){
+    const from=point(u,v-.155*Math.sign(v)),to=point(u,v);
+    assert.ok(controls.checker(from,to)&&controls.checker(to,from));
+    walker.reset();
+    eye.copy(from);
+    eye.y=walker.groundEyeAt(eye);
+    walker.camera.lookAt(to.clone().setY(eye.y));
+    for (const [key,target] of [['forward',to],['back',from]]){
+      walker.keys={[key]:true};
+      for(let frame=0;frame<71;frame++) walker.update(1/60);
+      assert.ok(eye.distanceTo(target.clone().setY(eye.y))<.02);
+      assert.equal(walker.elevationMode,false);
+      assert.equal(eye.y,walker.groundEyeAt(eye));
+    }
+  }
+  assert.ok(controls.checker(point(.412,-.30),point(.412,-.536)));
+  assert.equal(controls.checker(point(.412,-.536),point(.412,-.584)),false);
+  const renderer=new RouteRenderer(root,controls.camera,platformDisplay);
+  for(const obj of mutableObjects){
+    const route=await requestRoute({sceneId:'platform',start,destinationId:obj.id,destinationPosition:obj.position});
+    assert.equal(route.status,'success',obj.name);
+    assert.equal(route.units,'scene-units');
+    assert.equal(connection.hasArrived(route,controls.camera.position,true),false);
+    const pts=route.waypoints.map(p=>new THREE.Vector3(...p).setY(platformDisplay.floor(p[0],p[2])+sceneConfig.player.heightAboveFloor));
+    for(let i=1;i<pts.length;i++) assert.ok(controls.checker(pts[i-1],pts[i]));
+    renderer.renderRoute(route);
+    assert.ok(renderer.group.getObjectByName('route-dest-ring'));
+    if(obj.id.endsWith('back')) assert.ok(renderer.group.getObjectByName('route-ground-arrows').count>5);
+    assert.ok(connection.hasArrived(route,pts.at(-1),true));
+    for(const other of mutableObjects) {
+      if(other.id===obj.id) continue;
+      const between=await connection.provider.findRoute({sceneId:'platform',start:pts.at(-1).toArray(),destinationId:other.id});
+      assert.equal(between.status,'success',obj.name+' to '+other.name);
+      const checker=connection.provider.getCollisionChecker('platform');
+      between.waypoints.slice(1).forEach((p,i)=>assert.ok(checker(between.waypoints[i],p)));
+    }
+    completeCurrentRoute(getActiveRoute());
+    assert.equal(getActiveRoute(),null);
+  }
+  renderer.dispose();
+  assert.equal((await setup({...args,mapData:{...mapData,sceneVersion:'old'}})).connection.ready,false);
+  assert.equal((await setup({...args,sceneConfig:{...sceneConfig,navigation:{preview:false}}})).connection.ready,false);
+});

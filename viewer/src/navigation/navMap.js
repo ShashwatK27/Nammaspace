@@ -24,7 +24,7 @@ export function encodeGrid(grid) {
   return btoa(binary);
 }
 
-export function normalizeMap(input, { allowSynthetic = false, allowSceneUnits = false } = {}) {
+export function normalizeMap(input, { allowSynthetic = false, allowSceneUnits = false, allowPlatformPreview = false } = {}) {
   if (!input || typeof input !== 'object') throw new Error('A navigation map is required');
   const map = { ...input };
   if (map.schema !== 'nammaspace/navmap@1') throw new Error('Unsupported navmap schema');
@@ -36,6 +36,10 @@ export function normalizeMap(input, { allowSynthetic = false, allowSceneUnits = 
   if (map.metersPerUnit != null && (!Number.isFinite(map.metersPerUnit) || map.metersPerUnit <= 0)) throw new Error('metersPerUnit must be positive when supplied');
   if (map.synthetic === true) {
     if (!allowSynthetic) throw new Error('Synthetic map is for tests only; enable allowSynthetic explicitly');
+   } else if (map.preview === true) {
+    if (!allowPlatformPreview || map.sceneId !== 'platform' || map.sceneVersion !== 'platform-walk-v7'
+      || map.units !== 'scene-units' || map.scaleVerified !== false || map.verification?.approved !== false)
+      throw new Error('Unreviewed auditorium map restricted to scene-unit preview');
   } else if (map.verification?.approved !== true || !map.verification?.reviewer?.trim() || !map.verification?.alignmentReference?.trim()) {
     throw new Error('Real maps need approved review, reviewer, and an alignmentReference');
   }

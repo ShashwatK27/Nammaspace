@@ -1,3 +1,4 @@
+import { tracedGoal } from '../data/objectGeometry.js';
 import { FREE, normalizeMap, position, worldToLocal, worldToGrid, gridToWorld } from './navMap.js';
 
 const EPS = 1e-9;
@@ -235,6 +236,10 @@ export class NavigationEngine {
       const lo = position(object?.aabb?.min), hi = position(object?.aabb?.max);
       if (lo.some((v, i) => v > hi[i])) throw new Error('Invalid object AABB');
       if (hi[1] < this.map.yRange[0] || lo[1] > this.map.yRange[1]) return this._failure('object-outside-floor-slab');
+      // Traced auditorium equipment is already solid in the rotated grid.
+      // Route to its accessible side, avoiding a second axis-aligned box.
+      const target = tracedGoal(this.map,object);
+      if (target) return {...this._route(from,target,simplify),objectId:object.id};
       // An object footprint also blocks its route, even when the occupancy grid
       // has not yet been regenerated from the latest object annotations.
       const engine = new NavigationEngine(this.map, {

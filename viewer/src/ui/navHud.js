@@ -16,7 +16,7 @@ const ARRIVE = 2.0;          // "Arriving" band near the destination (m)
 
 const flat = (v) => new THREE.Vector2(v.x, v.z);
 
-export function createNavHud() {
+export function createNavHud(scale = 1) {
   const hud = document.createElement('div');
   hud.id = 'ar-nav-hud';
   hud.hidden = true;
@@ -90,11 +90,11 @@ export function createNavHud() {
     for (let i = segIdx + 1; i < w.length - 1; i++) remaining += flat(w[i + 1]).distanceTo(flat(w[i]));
 
     // Arrow aims at a look-ahead point; angle is relative to the camera's facing.
-    const look = pointAhead(segIdx, bestPoint, LOOKAHEAD);
+    const look = pointAhead(segIdx, bestPoint, LOOKAHEAD * scale);
     const fwd3 = camera.getWorldDirection(new THREE.Vector3());
     const fwd = new THREE.Vector2(fwd3.x, fwd3.z);
     if (fwd.lengthSq() < 1e-9) fwd.set(0, 1); else fwd.normalize();
-    const right = new THREE.Vector2(fwd.y, -fwd.x); // up(+Y) × fwd, flattened
+    const right = new THREE.Vector2(-fwd.y, fwd.x); // forward cross up
     const to = look.clone().sub(P);
     if (to.lengthSq() > 1e-9) to.normalize();
     const relFwd = to.dot(fwd), relRight = to.dot(right);
@@ -105,7 +105,7 @@ export function createNavHud() {
     const vertex = segIdx + 1;            // waypoint at the end of the current leg
     const lastLeg = vertex >= w.length - 1;
     let maneuver;
-    if (lastLeg && remaining <= ARRIVE) {
+    if (lastLeg && remaining <= ARRIVE * scale) {
       maneuver = destinationName ? `Arriving at ${destinationName}` : 'Arriving';
       arrowEl.classList.add('arrive');
     } else {
@@ -117,13 +117,12 @@ export function createNavHud() {
         const out = flat(w[vertex + 1]).sub(flat(w[vertex]));
         if (inc.lengthSq() > 1e-9 && out.lengthSq() > 1e-9) {
           inc.normalize(); out.normalize();
-          turnDeg = Math.abs(Math.atan2(inc.x * out.y - inc.y * out.x, inc.dot(out)) * 180 / Math.PI);
+          turnDeg = (Math.atan2(inc.x * out.y - inc.y * out.x, inc.dot(out)) * 180 / Math.PI);
         }
       }
-      if (!lastLeg && distToVertex <= TURN_PROMPT && turnDeg >= TURN_MIN_DEG) {
-        // Side matches the arrow so the words and the arrow never disagree.
-        const side = relRight >= 0 ? 'right' : 'left';
-        maneuver = `Turn ${side} in ${Math.max(1, Math.round(distToVertex))} m`;
+      if (!lastLeg && distToVertex <= TURN_PROMPT * scale && Math.abs(turnDeg) >= TURN_MIN_DEG) {
+        const side = turnDeg >= 0 ? 'right' : 'left';
+        maneuver = route.units !== 'm' ? `Turn ${side} in ${distToVertex.toFixed(2)} scene units` : `Turn ${side} in ${Math.max(1, Math.round(distToVertex))} m`;
       } else {
         maneuver = 'Continue straight';
       }
@@ -131,7 +130,7 @@ export function createNavHud() {
     maneuverEl.textContent = maneuver;
     distEl.textContent = route.units === 'm'
       ? `${remaining.toFixed(remaining < 10 ? 1 : 0)} m to destination`
-      : `${remaining.toFixed(1)} to destination`;
+      : `${remaining.toFixed(2)} scene units to destination`;
 
     return { remaining, maneuver, arrowDeg };
   }

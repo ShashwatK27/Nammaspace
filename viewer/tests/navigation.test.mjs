@@ -289,3 +289,30 @@ test('routeRenderer: very long paths keep arrow resources bounded',()=>{
   const arrows=renderer.group.getObjectByName('route-ground-arrows');assert.ok(arrows.count>0&&arrows.count<=32);
   renderer.dispose();
 });
+
+test('auditorium destination stays low, has no light column and clears on arrival',async()=>{
+  const {platformDisplay}=await import('../src/navigation/platformDisplay.js');
+  const root=new THREE.Group(), camera=new THREE.PerspectiveCamera();
+  const renderer=new RouteRenderer(root,camera,{...platformDisplay,heightOffset:.009});
+  const route={waypoints:[[0,0,0],[.3,0,.06]]};
+  assert.ok(renderer.renderRoute(route));
+  const group=renderer.group, ring=group.getObjectByName('route-dest-ring');
+  const caret=group.getObjectByName('route-arrival-caret');
+  assert.ok(caret && ring);
+  assert.equal(group.getObjectByName('route-dest-beacon'),undefined);
+  group.traverse(o=>{if(o.isMesh) {
+    assert.equal(o.material.depthTest,true);
+    assert.notEqual(o.material.blending,THREE.AdditiveBlending);
+  }});
+  camera.rotation.set(-.55,.9,0);
+  renderer.update();
+  assert.ok(caret.quaternion.angleTo(camera.quaternion)<1e-6);
+  assert.ok(caret.position.y-ring.position.y<.03);
+  assert.equal(ring.position.y,platformDisplay.floor(.3,.06)+.009);
+  let disposed=false;
+  ring.geometry.addEventListener('dispose',()=>disposed=true);
+  renderer.clearRoute();
+  assert.ok(disposed);
+  assert.equal(group.children.length,0);
+  renderer.dispose();
+});

@@ -41,3 +41,21 @@ export function versionedAsset(base, path, config) {
   const version = config.sceneVersion ?? config.version;
   return base + path + (version ? `?v=${encodeURIComponent(version)}` : '');
 }
+
+// Opt in only for this particular unscaled auditorium reconstruction.
+export function isPlatformPreview(id, scene) {
+  return id === 'platform' && scene.id === id && scene.schema === 'nammaspace/scene@3'
+    && scene.coordinateSystem === 'y-up' && scene.sceneVersion === 'platform-walk-v7'
+    && scene.navigation?.preview === true && scene.calibration?.status === 'uncalibrated'
+    && scene.units === 'arbitrary' && scene.metricScale === null;
+}
+
+export function assertPreviewBinding(id, scene, map) {
+  if (!isPlatformPreview(id, scene) || map.sceneId !== id || map.sceneVersion !== scene.sceneVersion
+    || map.coordinateSpace !== 'scene-root' || map.units !== 'scene-units' || map.scaleVerified !== false
+    || map.preview !== true || map.source?.configurationKey !== draftSource(id, scene).configurationKey
+    || map.playerRadius !== scene.player?.radius || !(map.playerRadius > 0)
+    || scene.player.eyeHeight !== scene.spawn.position[1]
+    || Math.abs(map.floorY + scene.player.heightAboveFloor - scene.player.eyeHeight) > 1e-6)
+    throw new Error('Auditorium preview map does not match this export');
+}

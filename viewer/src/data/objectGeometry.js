@@ -13,6 +13,18 @@ export function objectBounds(object, convention) {
   return { id: object.id, aabb: { min:p.map((v,i)=>v-half[i]), max:p.map((v,i)=>v+half[i]) } };
 }
 export function objectObstacles(objects, map, convention) {
-  return objects.map(o=>objectBounds(o,convention)?.aabb).filter(b => b && b.max[1] >= map.yRange[0] && b.min[1] <= map.yRange[1])
+  return objects.map(o=>objectBounds(o,convention)).filter(bounds=>!tracedGoal(map,bounds)).map(bounds=>bounds?.aabb).filter(b => b && b.max[1] >= map.yRange[0] && b.min[1] <= map.yRange[1])
     .map(b=>[b.min[0],b.min[2],b.max[0],b.max[2]]);
+}
+
+// Only the unmodified annotations traced into this particular grid can omit
+// an extra world-axis obstacle. Moved objects retain the conservative overlay.
+export function tracedGoal(map, bounds) {
+  if (!map?.preview || map.sceneId!=='platform' || !bounds?.aabb) return null;
+  const record=map.landmarks?.[bounds.id];
+  if (!record || !Array.isArray(record.goal) || record.goal.length!==3 || !record.goal.every(Number.isFinite)) return null;
+  const {min,max}=bounds.aabb;
+  const same=min.every((v,i)=>Math.abs((v+max[i])/2-record.position[i])<1e-8
+    && Math.abs(max[i]-v-record.dimensions[i])<1e-8);
+  return same ? record.goal : null;
 }

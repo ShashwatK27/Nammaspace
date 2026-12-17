@@ -18,7 +18,8 @@ export class ObjectMarkers {
    * @param {HTMLCanvasElement} canvas
    * @param {Array} objects
    */
-  constructor(sceneRoot, camera, canvas, objects = []) {
+  constructor(sceneRoot, camera, canvas, objects = [], markerScale = 1) {
+    this.markerScale = markerScale;
     this.camera = camera;
     this.canvas = canvas;
     this.raycaster = new THREE.Raycaster();
@@ -77,7 +78,15 @@ export class ObjectMarkers {
         color: new THREE.Color(obj.color), transparent: true, opacity: 0.85, depthTest: true,
       });
       const marker = new THREE.Mesh(sphereGeo, material);
-      marker.position.fromArray(obj.position);
+      const box = this._pickBox(obj);
+      // Every rotation of the billboard ring must fit through the narrowest
+      // dimension, including the pulse peak. Keep separate limits for the dot.
+      const limit = Math.min(...box.size) * .45;
+      const scale = Math.min(this.markerScale,limit / (MARKER_RADIUS * 1.3));
+      marker.userData.baseScale = scale;
+      marker.userData.ringScale = Math.min(this.markerScale,limit / (RING_RADIUS * 1.12));
+      marker.scale.setScalar(scale);
+      marker.position.fromArray(box.center);
       marker.name = `marker:${obj.id}`;
       marker.userData.objectId = obj.id;
       this.group.add(marker);
@@ -85,9 +94,11 @@ export class ObjectMarkers {
       this.objectMap.set(marker.uuid, obj);
 
       // Pick volume: the object's real footprint when known, else a small cube.
-      const box = this._pickBox(obj);
       const pick = new THREE.Mesh(new THREE.BoxGeometry(box.size[0], box.size[1], box.size[2]), this._pickMat);
+      // Inset the crosshair hit zone slightly to avoid false edge labels.
+      if (Number.isFinite(obj.pickYaw)) pick.scale.setScalar(.92);
       pick.position.fromArray(box.center);
+      pick.rotation.y = obj.pickYaw ?? 0;
       pick.name = `pick:${obj.id}`;
       pick.userData.object = obj;
       this.pickGroup.add(pick);
@@ -101,7 +112,7 @@ export class ObjectMarkers {
       const { min, max } = obj.aabb;
       return {
         center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
-        size: [Math.max(max[0] - min[0], 0.05), Math.max(max[1] - min[1], 0.05), Math.max(max[2] - min[2], 0.05)],
+        size: max.map((value,i)=>value-min[i]),
       };
     }
     const d = obj.dimensions;
@@ -118,6 +129,9 @@ export class ObjectMarkers {
    */
   objectAtScreenCenter(camera, maxDistance = Infinity) {
     if (!this.pickMeshes.length) { this.lastLookAt = null; return null; }
+    // HUD updates run before rendering, so use this frame's camera transform.
+    camera.updateWorldMatrix(true,false);
+    this.pickGroup.updateWorldMatrix(true,true);
     this.raycaster.setFromCamera(SCREEN_CENTER, camera);
     const hits = this.raycaster.intersectObjects(this.pickMeshes, false);
     for (const hit of hits) {
@@ -157,15 +171,17 @@ export class ObjectMarkers {
     if (!marker) return;
     this._ring.visible = true;
     this._ring.position.copy(marker.position);
+    this._ring.userData.baseScale = marker.userData.ringScale;
+    this._ring.scale.setScalar(marker.userData.ringScale);
     marker.material.opacity = 1;
-    marker.scale.setScalar(1.3);
+    marker.scale.setScalar(1.3 * marker.userData.baseScale);
   }
 
   _clearHighlight() {
     this._ring.visible = false;
     for (const marker of this.markerMap.values()) {
       marker.material.opacity = 0.85;
-      marker.scale.setScalar(1);
+      marker.scale.setScalar(marker.userData.baseScale);
     }
   }
 
@@ -177,12 +193,12 @@ export class ObjectMarkers {
       // The ring is parented to the scene root, so convert camera world position.
       const cameraLocal = this.group.worldToLocal(this.camera.getWorldPosition(new THREE.Vector3()));
       this._ring.lookAt(cameraLocal);
-      this._ring.scale.setScalar(1 + Math.sin(t * PULSE_SPEED) * 0.12);
+      this._ring.scale.setScalar(this._ring.userData.baseScale * (1 + Math.sin(t * PULSE_SPEED) * 0.12));
       this._ringMat.opacity = 0.5 + Math.sin(t * PULSE_SPEED) * 0.2;
     }
     for (const [id, marker] of this.markerMap) {
       if (selected?.id === id) continue;
-      marker.scale.setScalar(1 + Math.sin((t + marker.position.x * 0.3) * 1.2) * 0.04);
+      marker.scale.setScalar(marker.userData.baseScale * (1 + Math.sin((t + marker.position.x * 0.3) * 1.2) * 0.04));
     }
   }
 
