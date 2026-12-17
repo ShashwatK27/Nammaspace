@@ -1,0 +1,12 @@
+# scratch / previous-iteration scenes not part of the deployed demo
+viewer/public/scenes/tworoom_prev/
+
+# build + dependency artifacts (Vercel builds fresh)
+node_modules/
+viewer/node_modules/
+viewer/dist/
+
+# local logs / latex intermediates
+docs/*.log
+docs/*.aux
+docs/*.out
