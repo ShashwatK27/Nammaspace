@@ -87,11 +87,12 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 appEl.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0F1724);
+scene.background = new THREE.Color(0x2D3032);
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 1000);
 
 let controls = null;
+let requestWalkFn = null;
 let objectMarkers = null;
 let cameraAnimator = null;
 let routeRenderer = null;
@@ -106,7 +107,10 @@ const clock = new THREE.Clock();
 // ---------------------------------------------------------------------------
 // Create UI shell immediately (before scene loads)
 // ---------------------------------------------------------------------------
-createTopNav('');
+createTopNav('', {
+  onWalk: () => requestWalkFn?.(),
+  onExplore: () => enterExploreMode(),
+});
 createExplorer();      // hidden by default (has .closed class)
 createInspector();
 createLoadingIndicator();
@@ -242,6 +246,7 @@ async function init() {
     renderer.domElement.focus({preventScroll:true});
     controls.lock();
   }
+  requestWalkFn = requestWalk;
   renderer.domElement.tabIndex=0;
   renderer.domElement.setAttribute('aria-label','3D scene: click to walk; press Escape to restore the cursor');
   renderer.domElement.addEventListener('click',event=>{

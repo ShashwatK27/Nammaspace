@@ -145,6 +145,7 @@ export function createMinimap(camera, sceneConfig, { sceneRoot = null, sceneId =
 
   _container = document.createElement('div');
   _container.id = 'minimap';
+  _open = false;
   _container.classList.add('closed');
   _container.innerHTML = `
     <div class="mm-header">
@@ -328,14 +329,14 @@ function _buildOccupancyCanvas(grid) {
     const cell = grid.data[i];
     const off4 = i * 4;
     if (cell === CellState.WALKABLE) {
-      // Subtle cobalt/slate walkable region
-      px[off4] = 43; px[off4 + 1] = 63; px[off4 + 2] = 94; px[off4 + 3] = 220;
+      // Soft Canvas/Clay walkable region
+      px[off4] = 241; px[off4 + 1] = 233; px[off4 + 2] = 221; px[off4 + 3] = 235;
     } else if (cell === CellState.BLOCKED) {
-      // Muted coral/slate obstacle region
-      px[off4] = 224; px[off4 + 1] = 108; px[off4 + 2] = 108; px[off4 + 3] = 150;
+      // Muted Carbon/Ash obstacle region
+      px[off4] = 141; px[off4 + 1] = 139; px[off4 + 2] = 131; px[off4 + 3] = 210;
     } else {
-      // Unknown is blocked by navigation and shown in amber.
-      px[off4] = 231; px[off4 + 1] = 180; px[off4 + 2] = 90; px[off4 + 3] = 200;
+      // Unknown is blocked by navigation and shown in warm Clay.
+      px[off4] = 214; px[off4 + 1] = 199; px[off4 + 2] = 180; px[off4 + 3] = 220;
     }
   }
   octx.putImageData(imgData, 0, 0);
@@ -425,13 +426,13 @@ export function updateMinimap() {
 
   ctx.clearRect(0, 0, w, h);
 
-  // Neutral background
-  ctx.fillStyle = '#141C28';
+  // Bauhaus Clay minimap surface
+  ctx.fillStyle = '#E5DACB';
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle neutral grid
-  ctx.strokeStyle = '#1E2A3A';
-  ctx.lineWidth = 0.5;
+  // Subtle Clay grid
+  ctx.strokeStyle = '#D6C7B4';
+  ctx.lineWidth = 0.6;
   const gridStep = 20;
   for (let x = 0; x <= w; x += gridStep) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -479,7 +480,7 @@ export function updateMinimap() {
     // Draw scene bounds outline only (no fabricated rooms)
     const tl = projectPointToCanvas(bounds.min[0], bounds.min[2], projOpts);
     const br = projectPointToCanvas(bounds.max[0], bounds.max[2], projOpts);
-    ctx.strokeStyle = '#2A3648';
+    ctx.strokeStyle = '#2D3032';
     ctx.lineWidth = 1;
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
   }
@@ -488,7 +489,7 @@ export function updateMinimap() {
   if (_activeRoute && isValidWaypoints(_activeRoute.waypoints)) {
     const wps = _activeRoute.waypoints;
     ctx.save();
-    ctx.strokeStyle = '#3B82F6';
+    ctx.strokeStyle = '#B9694E';
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -500,22 +501,22 @@ export function updateMinimap() {
     ctx.stroke();
     ctx.restore();
 
-    // Start indicator (cobalt ring)
+    // Start indicator (Terracotta ring)
     const startPt = projectPointToCanvas(wps[0][0], wps[0][2], projOpts);
-    ctx.strokeStyle = '#3B82F6';
+    ctx.strokeStyle = '#B9694E';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(startPt.x, startPt.y, 4, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Destination indicator (amber dot)
+    // Destination indicator (Terracotta dot)
     const lastWp = wps[wps.length - 1];
     const destPt = projectPointToCanvas(lastWp[0], lastWp[2], projOpts);
-    ctx.fillStyle = '#E8A830';
+    ctx.fillStyle = '#B9694E';
     ctx.beginPath();
     ctx.arc(destPt.x, destPt.y, 4.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#141C28';
+    ctx.strokeStyle = '#F1E9DD';
     ctx.lineWidth = 1.5;
     ctx.stroke();
   }
@@ -532,24 +533,17 @@ export function updateMinimap() {
   ctx.rotate(Math.PI-heading);
   const pointerScale=_expanded ? 1.15 : 1;
   ctx.scale(pointerScale,pointerScale);
-  const pointerFill=ctx.createLinearGradient(0,-12,0,8);
-  pointerFill.addColorStop(0,'#79D3FF');
-  pointerFill.addColorStop(.35,'#348FFF');
-  pointerFill.addColorStop(1,'#2256DF');
-  ctx.fillStyle=pointerFill;
-  ctx.shadowColor='rgba(30,120,255,0.65)';
-  ctx.shadowBlur=7;
+  ctx.fillStyle='#B9694E';
   ctx.beginPath();
-  ctx.moveTo(0,-12);
-  ctx.lineTo(7.5,8);
-  ctx.lineTo(0,4.5);
-  ctx.lineTo(-7.5,8);
+  ctx.moveTo(0,-11);
+  ctx.lineTo(7,7);
+  ctx.lineTo(0,3.8);
+  ctx.lineTo(-7,7);
   ctx.closePath();
   ctx.fill();
-  ctx.shadowBlur=0;
   ctx.setLineDash([]);
-  ctx.strokeStyle='#F1FAFF';
-  ctx.lineWidth=1.7;
+  ctx.strokeStyle='#F1E9DD';
+  ctx.lineWidth=1.5;
   ctx.lineJoin='round';
   ctx.stroke();
   ctx.restore();
